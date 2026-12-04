@@ -131,7 +131,7 @@ class Truth:
 
 
 def test_the_worlds_are_family_12s_and_each_channels_gain_is_the_benchs() -> None:
-    """Where the bench is importable, which mixdyn's CI does not install: each recorded world is
+    """Where the bench is importable, as in CI's `scorecard` job: each recorded world is
     family 12's, and each channel's gain over the quarter at each end of its box is the bench's
     oracle's cell's, `causaldyn_bench.scorecard.truth.cells`, to `1e-12`."""
     pytest.importorskip("causaldyn_bench")
