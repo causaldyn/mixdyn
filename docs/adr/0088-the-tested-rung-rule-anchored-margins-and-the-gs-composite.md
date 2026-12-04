@@ -1,8 +1,9 @@
 # 0088. The tested-rung rule: margins anchored on the lift tests, and the composite `gs`
 
-Status: proposed, 2026-11-17; adds `mixdyn.calibration.anchors`, the scorecard's `anchored` arm and
+Status: accepted, 2026-11-17; adds `mixdyn.calibration.anchors`, the scorecard's `anchored` arm and
 its composites (`scorecard.composite`), the composite `gs` among them; changes no default and no
 other arm's plan.
+Accepted 2026-12-05: shipped in the public release 0.3.0 (2026-11-25).
 
 ## Context
 

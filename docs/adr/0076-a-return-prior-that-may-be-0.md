@@ -1,7 +1,8 @@
 # 0076. A return prior that may be 0
 
-Status: proposed, 2026-11-07; adds `HalfNormalRoi` to ADR 0010's return priors, opt-in, a channel
+Status: accepted, 2026-11-07; adds `HalfNormalRoi` to ADR 0010's return priors, opt-in, a channel
 at a time; the model over geos refuses it; no default and no existing output changes
+Accepted 2026-12-05: shipped in the public release 0.3.0 (2026-11-25).
 
 ## Context
 

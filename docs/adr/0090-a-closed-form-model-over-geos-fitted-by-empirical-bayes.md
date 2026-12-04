@@ -1,9 +1,10 @@
 # 0090. A closed-form model over geos fitted by empirical Bayes, and its plan of a mixture of curves
 
-Status: proposed, 2026-11-17; adds `mixdyn.models.geo_eb`, `mixdyn.decisions.geo_plan.plan_mixture`
+Status: accepted, 2026-11-17; adds `mixdyn.models.geo_eb`, `mixdyn.decisions.geo_plan.plan_mixture`
 and the scorecard's `geo-eb` arm, its one variant `geo eb`; changes no default, no other arm's plan
 and no pre-registration. Whether a run claims the arm, and whether it then drops the `bayes-geo`
 fit, is a call this record does not make.
+Accepted 2026-12-05: shipped in the public release 0.3.0 (2026-11-25).
 
 ## Context
 

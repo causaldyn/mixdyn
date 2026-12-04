@@ -1,7 +1,8 @@
 # 0093. The time guard at the tested rung: the variant `anchored held` and the composite `gs held`
 
-Status: proposed, 2026-11-17; adds the `anchored` arm's variant `anchored held` and the composite
+Status: accepted, 2026-11-17; adds the `anchored` arm's variant `anchored held` and the composite
 `gs held`; changes no default and no other variant's plan.
+Accepted 2026-12-05: shipped in the public release 0.3.0 (2026-11-25).
 
 ## Context
 

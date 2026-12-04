@@ -1,8 +1,9 @@
 # 0091. The noise mixture: a flat nuisance prior and error models weighed by their evidence
 
-Status: proposed, 2026-11-17; adds `mixdyn.models.margin_mmm.NoiseMixture`, the keyword `noise` of
+Status: accepted, 2026-11-17; adds `mixdyn.models.margin_mmm.NoiseMixture`, the keyword `noise` of
 `fit_margins` and `fit_curved_margins`, `MarginFit.share` and `MarginFit.promoted`, and the `margin`
 arm's variant `margin curved noise`; changes no default and no other variant's plan.
+Accepted 2026-12-05: shipped in the public release 0.3.0 (2026-11-25).
 
 ## Context
 

@@ -1,8 +1,9 @@
 # 0098. A second confirmatory run draws past the first
 
-Status: proposed, 2026-11-20; adds `Declaration.second_confirmatory`, read on a bench whose
+Status: accepted, 2026-11-20; adds `Declaration.second_confirmatory`, read on a bench whose
 `causaldyn_bench.scorecard.family.confirmatory` takes `second`; a declaration that does not set it
 is written as before.
+Accepted 2026-12-05: shipped in the public release 0.3.0 (2026-11-25).
 
 Numbered 0096 on the branch where M4 was frozen: M4's pre-registration
 (`scorecard/preregistration/m4.md` and `m4.json`, unchanged since the freeze) cites it as ADR 0096.

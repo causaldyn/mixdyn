@@ -1,8 +1,9 @@
 # 0083. A geo panel planned by the model over geos, and a market plan split by population
 
-Status: proposed, 2026-11-16; adds the arms `dlm-by-population` and `bayes-geo-plug-in` to ADR
+Status: accepted, 2026-11-16; adds the arms `dlm-by-population` and `bayes-geo-plug-in` to ADR
 0039's harness and declares the rule that chooses the claim's arm on a family whose exports carry a
 geo axis; no existing arm, record or output changes
+Accepted 2026-12-05: shipped in the public release 0.3.0 (2026-11-25).
 
 ## Context
 

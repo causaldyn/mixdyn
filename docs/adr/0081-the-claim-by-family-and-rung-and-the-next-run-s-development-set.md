@@ -1,9 +1,10 @@
 # 0081. The claim by family and rung, and a scored run as the next run's development set
 
-Status: proposed, 2026-11-16; amends ADR 0040 and ADR 0080: a run may declare its claim read by
+Status: accepted, 2026-11-16; amends ADR 0040 and ADR 0080: a run may declare its claim read by
 family and rung, one intersection-union test a rung, the verdicts tested at 0.025 in a fixed
 sequence the run declares, its comparisons predicted to fail read and left out, Hall's word printed
 where Hall's reader reads the look; a run that does not declare it reads as before, line for line
+Accepted 2026-12-05: shipped in the public release 0.3.0 (2026-11-25).
 
 ## Context
 

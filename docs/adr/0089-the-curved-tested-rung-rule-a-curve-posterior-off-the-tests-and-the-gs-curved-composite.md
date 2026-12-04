@@ -1,9 +1,10 @@
 # 0089. The curved tested-rung rule: a curve posterior off the tests, and the composite `gs curved`
 
-Status: proposed, 2026-11-17; adds `mixdyn.calibration.anchors.read_curves`,
+Status: accepted, 2026-11-17; adds `mixdyn.calibration.anchors.read_curves`,
 `mixdyn.models.margin_mmm.project` and `mixdyn.decisions.margin_plan.water_fill_tabulated`, the
 `anchored` arm's variant `anchored curved` and the composite `gs curved`; changes no default and no
 other variant's plan.
+Accepted 2026-12-05: shipped in the public release 0.3.0 (2026-11-25).
 
 ## Context
 
