@@ -121,6 +121,71 @@ jobs:
           set -f
           uv run pytest ${{ matrix.tests }} --durations=10
 
+  # The tests that need the bench: tests/scorecard/ and the four outside it. Every other leg runs
+  # without the bench, where each of them skips, so a public planner that stopped being its scored
+  # arm's plan to the last bit would leave those legs green. Here the bench enters as everywhere
+  # else, through PYTHONPATH and never the lock (scorecard/__init__.py), at the commit pinned below,
+  # and `--require-bench` fails the run on any skip whose reason names it (tests/conftest.py).
+  # Moving the pin is a change to what the scorecard is tested against, made in its own commit. The
+  # two checkouts sit side by side: the harness reads each tree's commit and whether it is clean
+  # (scorecard/provenance.py), and the bench inside mixdyn's tree would leave that tree untracked
+  # files.
+  scorecard:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mixdyn
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          path: mixdyn
+      - name: Check out the bench
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: causaldyn/causaldyn-bench
+          ref: 067d93bfe51c48729db4609465dfaf8d99d8795d
+          path: causaldyn-bench
+          persist-credentials: false
+      - name: Install uv
+        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
+        with:
+          python-version: "3.14"
+      - name: Sync dependencies
+        run: uv sync --locked
+      - name: Tests that need the bench
+        env:
+          PYTHONPATH: ${{ github.workspace }}/causaldyn-bench/src
+        run: >-
+          uv run pytest --require-bench --durations=10
+          tests/scorecard
+          tests/test_target_plans.py::test_the_worlds_are_family_12s_and_each_channels_gain_is_the_benchs
+          tests/test_feedback.py::test_the_fixture_is_the_bench_s
+          tests/test_feedback.py::test_the_flag_is_quiet_on_track_m2_s_exogenous_worlds
+          tests/test_feedback.py::test_the_flag_reads_paid_shopping_s_bidding_rule
+
+  # The floors in pyproject.toml are published: an install pairs mixdyn with any version they admit,
+  # causal-hybrid-control 1.2.0 and jax 0.4.30 among them, where every leg above runs the lock's.
+  # This one resolves each direct dependency, the dev group's included, to its floor on the oldest
+  # CPython the engine supports and runs `rest`'s tests there; the lock it writes is not kept, and
+  # `--no-sync` keeps `uv run` from resolving it again at the highest versions.
+  test-lowest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Install uv
+        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
+        with:
+          python-version: "3.12"
+      - name: Sync the floors
+        run: uv sync --resolution lowest-direct
+      - name: Tests
+        env:
+          TESTS: *rest
+        # set -f: a node id's brackets are not a glob.
+        run: |
+          set -f
+          uv run --no-sync pytest $TESTS --durations=10
+
   # The documentation site's build, strict, as docs.yml builds it before deploying: a page that
   # names a missing file, a broken link or a docstring the renderer cannot read fails here, on the
   # push that brought it, not on the release that deploys it.
