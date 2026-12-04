@@ -1,7 +1,8 @@
 # 0074. Spend set by demand: a demand proxy's one role, and the endogenous-spend flag
 
-Status: proposed, 2026-11-06; adds `mixdyn.models.demand`, `mixdyn.data.feedback` and the issue
+Status: accepted, 2026-11-06; adds `mixdyn.models.demand`, `mixdyn.data.feedback` and the issue
 code `ENDOGENOUS_SPEND`; no default and no existing output changes
+Accepted 2026-12-05: shipped in the public release 0.3.0 (2026-11-25).
 
 ## Context
 

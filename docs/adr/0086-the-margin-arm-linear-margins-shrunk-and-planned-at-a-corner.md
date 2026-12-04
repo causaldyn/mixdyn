@@ -1,8 +1,9 @@
 # 0086. The margin arm: linear margins read by regression, shrunk, and planned at a corner
 
-Status: proposed, 2026-11-17; adds `mixdyn.models.margin_mmm`, `mixdyn.decisions.margin_plan` and
+Status: accepted, 2026-11-17; adds `mixdyn.models.margin_mmm`, `mixdyn.decisions.margin_plan` and
 the scorecard's `margin` arm, its variants `margin`, `margin guarded` and `margin ranged`; changes
 no default and no other arm's plan.
+Accepted 2026-12-05: shipped in the public release 0.3.0 (2026-11-25).
 
 ## Context
 

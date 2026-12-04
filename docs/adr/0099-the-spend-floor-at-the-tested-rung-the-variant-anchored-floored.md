@@ -1,7 +1,8 @@
 # 0099. The spend floor at the tested rung: the variant `anchored floored`, never routed
 
-Status: proposed, 2026-11-20; adds the `anchored` arm's variant `anchored floored`; changes no
+Status: accepted, 2026-11-20; adds the `anchored` arm's variant `anchored floored`; changes no
 default, no composite and no other variant's record.
+Accepted 2026-12-05: shipped in the public release 0.3.0 (2026-11-25).
 
 Numbered 0097 on the branch where M4 was frozen: M4's pre-registration
 (`scorecard/preregistration/m4.md` and `m4.json`, unchanged since the freeze) cites it as ADR 0097.

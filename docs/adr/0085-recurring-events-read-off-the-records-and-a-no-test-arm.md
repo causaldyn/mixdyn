@@ -1,8 +1,9 @@
 # 0085. Recurring events read off the records, and a no-test arm
 
-Status: proposed, 2026-11-16; adds `mixdyn.data.recurring_events`, `PerEffect.held`,
+Status: accepted, 2026-11-16; adds `mixdyn.data.recurring_events`, `PerEffect.held`,
 `search_media`'s `half_saturation_prior` and the scorecard's `dlm-events` arm; changes no default
 and no other arm's plan. A screen on M2's worlds found no lower regret at k = 0 (Consequences)
+Accepted 2026-12-05: shipped in the public release 0.3.0 (2026-11-25).
 
 ## Context
 

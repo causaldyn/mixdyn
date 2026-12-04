@@ -1,8 +1,9 @@
 # 0087. The curved margin variant: saturated margins, water-filled inside the adstock range
 
-Status: proposed, 2026-11-17; adds `mixdyn.models.margin_mmm.fit_curved_margins`,
+Status: accepted, 2026-11-17; adds `mixdyn.models.margin_mmm.fit_curved_margins`,
 `mixdyn.decisions.margin_plan.water_fill` and `mixdyn.decisions.margin_plan.adstock_range`, and the
 `margin` arm's variant `margin curved`; changes no default and no other variant's plan.
+Accepted 2026-12-05: shipped in the public release 0.3.0 (2026-11-25).
 
 ## Context
 

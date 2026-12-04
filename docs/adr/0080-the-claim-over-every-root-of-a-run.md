@@ -1,10 +1,11 @@
 # 0080. The claim over every root of a run
 
-Status: proposed, 2026-11-10; amends ADR 0040: `claim read` is handed every root of a run, reads a
+Status: accepted, 2026-11-10; amends ADR 0040: `claim read` is handed every root of a run, reads a
 pool whose runs test at different rungs above 0, reads the tools of the roots beside a run with the
 run, and, asked with `--recorded`, prints every recorded arm less every rival after the claim; a run
 handed alone, without roots beside it, reads as before; amended 2026-11-16 by ADR 0081: a run
 may declare its claim read by family and rung
+Accepted 2026-12-05: shipped in the public release 0.3.0 (2026-11-25).
 
 ## Context
 

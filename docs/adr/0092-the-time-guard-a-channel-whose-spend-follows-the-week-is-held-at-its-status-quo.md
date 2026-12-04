@@ -1,8 +1,9 @@
 # 0092. The time guard: a channel whose spend follows the week is held at its status quo
 
-Status: proposed, 2026-11-17; adds `mixdyn.decisions.margin_plan.time_held` with `TIME_HELD` and
+Status: accepted, 2026-11-17; adds `mixdyn.decisions.margin_plan.time_held` with `TIME_HELD` and
 `CONSTANT`, and the `margin` arm's variant `margin held`; changes no default and no other
 variant's plan.
+Accepted 2026-12-05: shipped in the public release 0.3.0 (2026-11-25).
 
 ## Context
 

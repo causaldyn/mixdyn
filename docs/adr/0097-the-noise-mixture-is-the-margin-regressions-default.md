@@ -1,10 +1,11 @@
 # 0097. The noise mixture is the margin regression's default
 
-Status: proposed, 2026-11-21; moves the default of `noise` in
+Status: accepted, 2026-11-21; moves the default of `noise` in
 `mixdyn.models.margin_mmm.fit_margins` and `fit_curved_margins` from None to `NoiseMixture()`
 (`mixdyn.models.margin_mmm.MIXTURE`), and supersedes ADR 0091's decision "Defaults are unchanged";
 `noise=None` fits as before, to the bit, and no arm's plan changes; bounds the mixture's memory,
 to the same bits, and raises `MemoryError` where the memory left cannot take a fit (Consequences).
+Accepted 2026-12-05: shipped in the public release 0.3.0 (2026-11-25).
 
 ## Context
 

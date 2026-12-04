@@ -1,10 +1,11 @@
 # 0084. Tuned rival arms, and the rivals in the refresh cell
 
-Status: proposed, 2026-11-16; adds `scorecard.tuning`, three tuned tools' arms
+Status: accepted, 2026-11-16; adds `scorecard.tuning`, three tuned tools' arms
 (`scorecard.tools.TOOLS`: `meridian tuned`, `pymc-marketing tuned`, `robyn tuned`) and the
 bench's options their scripts take; the refresh cell fits the tools' arms and runs from a plan
 (ADR 0079, amended 2026-11-16); amends ADR 0039; no default arm, no default command line and no
 existing record changes
+Accepted 2026-12-05: shipped in the public release 0.3.0 (2026-11-25).
 
 ## Context
 

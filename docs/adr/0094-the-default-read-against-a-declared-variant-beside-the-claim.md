@@ -1,8 +1,9 @@
 # 0094. The default read against a declared variant beside the claim
 
-Status: proposed, 2026-11-17; adds `Declaration.default_less` and `scorecard.claim.against_default`
+Status: accepted, 2026-11-17; adds `Declaration.default_less` and `scorecard.claim.against_default`
 with `stratified`; changes no comparison, verdict, Holm's list or headline, and a declaration
 that names no variant is written as before.
+Accepted 2026-12-05: shipped in the public release 0.3.0 (2026-11-25).
 
 ## Context
 

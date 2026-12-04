@@ -1,8 +1,9 @@
 # 0101. A third confirmatory run draws from a region of its own
 
-Status: proposed, 2026-11-23; adds `Declaration.third_confirmatory`, read on a bench whose
+Status: accepted, 2026-11-23; adds `Declaration.third_confirmatory`, read on a bench whose
 `causaldyn_bench.scorecard.family.confirmatory` takes `third`; a declaration that does not set it
 is written as before.
+Accepted 2026-12-05: shipped in the public release 0.3.0 (2026-11-25).
 
 ## Context
 

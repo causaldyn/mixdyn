@@ -1,10 +1,11 @@
 # 0079. A blocked holdout, a tempered refresh, and the refresh cell
 
-Status: proposed, 2026-11-07; adds `holdout_bayes` and `refresh_bayes` to the one-geo model
+Status: accepted, 2026-11-07; adds `holdout_bayes` and `refresh_bayes` to the one-geo model
 (`mixdyn.models.bayes_mmm`, at the module's path, as `fit_bayes` is) and the scorecard's refresh
 cell (`scorecard.refresh`); amends ADR 0040; no default and no existing output changes
 Amended 2026-11-07: the DLM arm's pilot on every swing world (below)
 Amended 2026-11-16: the rivals' arms on each cut, and a cell run from a plan (below)
+Accepted 2026-12-05: shipped in the public release 0.3.0 (2026-11-25).
 
 ## Context
 
