@@ -69,7 +69,7 @@ repository's first commit holds:
   package.
 - **Its metadata:** `Metadata-Version: 2.5`; `License-Expression: Apache-2.0` with `LICENSE` and
   `NOTICE`; no `Private :: Do Not Upload` and no licence classifier (ADR 0095); `Requires-Python:
-  >=3.12`; `Requires-Dist: causal-hybrid-control>=1.2.0`, `jax>=0.4.30`, `numpy>=2.3`,
+  >=3.12`; `Requires-Dist: causal-hybrid-control>=1.2.0`, `jax>=0.4.31`, `numpy>=2.3`,
   `scipy>=1.16`. jax, which the build of 2026-11-06 found undeclared, is declared.
   `twine check --strict` passes on the wheel and the sdist, and the release workflow's own check
   of the version, the licence and the classifier passes on the wheel.

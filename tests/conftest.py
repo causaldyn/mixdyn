@@ -9,11 +9,30 @@ whose reason names the bench then fails the run."""
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager
 
 import jax
 import pytest
 
 jax.config.update("jax_enable_x64", True)
+
+
+@contextmanager
+def _single_precision() -> Iterator[None]:
+    jax.config.update("jax_enable_x64", False)
+    try:
+        yield
+    finally:
+        jax.config.update("jax_enable_x64", True)
+
+
+@pytest.fixture
+def single_precision() -> Callable[[], AbstractContextManager[None]]:
+    """Single precision inside a `with` block. Not `jax.enable_x64`, which jax 0.4.31, the floor,
+    lacks, nor `jax.experimental.enable_x64`, which jax 0.12 removed."""
+    return _single_precision
+
 
 BENCH = "causaldyn_bench"
 

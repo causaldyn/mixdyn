@@ -653,6 +653,7 @@ def test_a_burn_in_refuses_less_than_the_washout_or_the_whole_block(
         read_switchback(kpi, spend, design, burn_in=burn_in)  # ty: ignore[invalid-argument-type]
 
 
+@pytest.mark.lock_bound
 def test_the_jackknife_error_is_half_the_gap_between_the_halves_differences() -> None:
     """Five blocks of 2 periods, on, off, off, on, off, a washout of 1: the halves are blocks 0 to
     2 and 2 to 4, sharing block 2, each period kept as the whole test keeps it. The first half

@@ -257,6 +257,7 @@ def _held(case: str, drawn: str) -> None:
     assert drawn == recorded[case], f"{case!r} under {key!r}"
 
 
+@pytest.mark.lock_bound
 @pytest.mark.parametrize("name", sorted(STAN["cases"]))
 def test_the_default_density_and_gradient_are_the_ones_recorded_before(name: str) -> None:
     """At Stan's 25 points of each world, bit for bit."""
@@ -266,6 +267,7 @@ def test_the_default_density_and_gradient_are_the_ones_recorded_before(name: str
     _held(f"density {name}", _digest([v for v, _ in out], *[g for _, g in out]))
 
 
+@pytest.mark.lock_bound
 @pytest.mark.parametrize("name", ["normal", "tanh"])
 def test_a_default_fit_draws_what_it_drew_before(name: str) -> None:
     """A short seeded fit over the last 80 weeks: every draw and each observation's log
