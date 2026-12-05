@@ -9,7 +9,7 @@ whose reason names the bench then fails the run."""
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import AbstractContextManager, contextmanager
 
 import jax
@@ -19,7 +19,7 @@ jax.config.update("jax_enable_x64", True)
 
 
 @contextmanager
-def _single_precision() -> Iterator[None]:
+def _single_precision() -> Generator[None]:
     jax.config.update("jax_enable_x64", False)
     try:
         yield
