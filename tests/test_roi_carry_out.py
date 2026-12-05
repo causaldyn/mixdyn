@@ -53,23 +53,21 @@ ZEN3 = Dispatch(
     xla="znver3 avx avx2 f16c fma sse sse2 sse3 sse4.1 sse4.2 sse4a ssse3",
     libc="glibc 2.43",
 )
+ZEN3_DIGESTS = {
+    "density lognormal": "71442ae402555e81",
+    "density normal": "2fb2d416ff568185",
+    "density student": "7a07a54dcb9c85b0",
+    "density tanh": "c6412d103f324a93",
+    "fit normal": "4537038f3873f213",
+    "fit tanh": "29db37a2aa0c5b08",
+}
+AVX512_AMD_DIGESTS = {
+    **{case: digest for case, digest in ZEN3_DIGESTS.items() if case.startswith("density")},
+    "fit normal": "0d5e2536cdccbe58",
+    "fit tanh": "5d649ecb406a399d",
+}
 RECORDED = {
-    ZEN3: {
-        "density lognormal": "60771b0fb8c6ad50",
-        "density normal": "5bb51c95ae380da9",
-        "density student": "1a928b6ccd2aff13",
-        "density tanh": "af9f6191c4dd4f9d",
-        "fit normal": "632eb313674de615",
-        "fit tanh": "36c34a2beb7a71c3",
-    },
-    dataclasses.replace(ZEN3, libc="glibc 2.39"): {
-        "density lognormal": "60771b0fb8c6ad50",
-        "density normal": "5bb51c95ae380da9",
-        "density student": "1a928b6ccd2aff13",
-        "density tanh": "af9f6191c4dd4f9d",
-        "fit normal": "632eb313674de615",
-        "fit tanh": "36c34a2beb7a71c3",
-    },
+    ZEN3: ZEN3_DIGESTS,
     # AMD EPYC 9V74 80-Core Processor, GitHub's ubuntu-26.04 runners, 2026-11-21
     Dispatch(
         numpy="exp=X86_V4 log=X86_V4 tanh=X86_V4 expm1=X86_V4 log1p=X86_V4",
@@ -80,14 +78,7 @@ RECORDED = {
             "sse sse2 sse3 sse4.1 sse4.2 sse4a ssse3"
         ),
         libc="glibc 2.43",
-    ): {
-        "density lognormal": "60771b0fb8c6ad50",
-        "density normal": "5bb51c95ae380da9",
-        "density student": "1a928b6ccd2aff13",
-        "density tanh": "af9f6191c4dd4f9d",
-        "fit normal": "263b0c220c35b762",
-        "fit tanh": "dbddb83d18fdc8c5",
-    },
+    ): AVX512_AMD_DIGESTS,
     # AMD EPYC 9V45 96-Core Processor, GitHub's ubuntu-26.04 runners, 2026-11-21
     Dispatch(
         numpy="exp=X86_V4 log=X86_V4 tanh=X86_V4 expm1=X86_V4 log1p=X86_V4",
@@ -98,88 +89,7 @@ RECORDED = {
             "avx512vpopcntdq avxvnni f16c fma sse sse2 sse3 sse4.1 sse4.2 sse4a ssse3"
         ),
         libc="glibc 2.43",
-    ): {
-        "density lognormal": "60771b0fb8c6ad50",
-        "density normal": "5bb51c95ae380da9",
-        "density student": "1a928b6ccd2aff13",
-        "density tanh": "af9f6191c4dd4f9d",
-        "fit normal": "263b0c220c35b762",
-        "fit tanh": "dbddb83d18fdc8c5",
-    },
-    # Intel(R) Xeon(R) 6975P-C, GitHub's ubuntu-26.04 runners, 2026-11-21
-    Dispatch(
-        numpy="exp=X86_V4 log=X86_V4 tanh=X86_V4 expm1=X86_V4 log1p=X86_V4",
-        openblas="numpy=SkylakeX scipy=SkylakeX",
-        xla=(
-            "graniterapids amx-bf16 amx-fp16 amx-int8 amx-tile avx avx10.1 avx2 avx512bf16 "
-            "avx512bitalg avx512bw avx512cd avx512dq avx512f avx512fp16 avx512ifma avx512vbmi "
-            "avx512vbmi2 avx512vl avx512vnni avx512vpopcntdq avxvnni f16c fma sse sse2 sse3 "
-            "sse4.1 sse4.2 ssse3"
-        ),
-        libc="glibc 2.43",
-    ): {
-        "density lognormal": "39fa47895fe7446e",
-        "density normal": "0cf8950637769a9e",
-        "density student": "967797f3df106e39",
-        "density tanh": "5477b9d7d6cbfb36",
-        "fit normal": "35837240149fdcfc",
-        "fit tanh": "af7c22b607e4cf7e",
-    },
-    # Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz, GitHub's ubuntu-26.04 runners, 2026-11-21
-    Dispatch(
-        numpy="exp=X86_V4 log=X86_V4 tanh=X86_V4 expm1=X86_V4 log1p=X86_V4",
-        openblas="numpy=SkylakeX scipy=SkylakeX",
-        xla=(
-            "icelake-server avx avx2 avx512bitalg avx512bw avx512cd avx512dq avx512f avx512ifma "
-            "avx512vbmi avx512vbmi2 avx512vl avx512vnni avx512vpopcntdq f16c fma sse sse2 sse3 "
-            "sse4.1 sse4.2 ssse3"
-        ),
-        libc="glibc 2.43",
-    ): {
-        "density lognormal": "39fa47895fe7446e",
-        "density normal": "0cf8950637769a9e",
-        "density student": "967797f3df106e39",
-        "density tanh": "5477b9d7d6cbfb36",
-        "fit normal": "35837240149fdcfc",
-        "fit tanh": "af7c22b607e4cf7e",
-    },
-    # INTEL(R) XEON(R) PLATINUM 8573C, GitHub's ubuntu-26.04 runners, 2026-11-21
-    Dispatch(
-        numpy="exp=X86_V4 log=X86_V4 tanh=X86_V4 expm1=X86_V4 log1p=X86_V4",
-        openblas="numpy=SkylakeX scipy=SkylakeX",
-        xla=(
-            "emeraldrapids avx avx2 avx512bitalg avx512bw avx512cd avx512dq avx512f avx512ifma "
-            "avx512vbmi avx512vbmi2 avx512vl avx512vnni avx512vpopcntdq f16c fma sse sse2 sse3 "
-            "sse4.1 sse4.2 ssse3"
-        ),
-        libc="glibc 2.43",
-    ): {
-        "density lognormal": "39fa47895fe7446e",
-        "density normal": "0cf8950637769a9e",
-        "density student": "967797f3df106e39",
-        "density tanh": "5477b9d7d6cbfb36",
-        "fit normal": "35837240149fdcfc",
-        "fit tanh": "af7c22b607e4cf7e",
-    },
-    # INTEL(R) XEON(R) PLATINUM 8573C on a host that shows AMX, GitHub's ubuntu-26.04 runners,
-    # 2026-11-22
-    Dispatch(
-        numpy="exp=X86_V4 log=X86_V4 tanh=X86_V4 expm1=X86_V4 log1p=X86_V4",
-        openblas="numpy=SkylakeX scipy=SkylakeX",
-        xla=(
-            "emeraldrapids amx-bf16 amx-int8 amx-tile avx avx2 avx512bf16 avx512bitalg avx512bw "
-            "avx512cd avx512dq avx512f avx512fp16 avx512ifma avx512vbmi avx512vbmi2 avx512vl "
-            "avx512vnni avx512vpopcntdq avxvnni f16c fma sse sse2 sse3 sse4.1 sse4.2 ssse3"
-        ),
-        libc="glibc 2.43",
-    ): {
-        "density lognormal": "39fa47895fe7446e",
-        "density normal": "0cf8950637769a9e",
-        "density student": "967797f3df106e39",
-        "density tanh": "5477b9d7d6cbfb36",
-        "fit normal": "35837240149fdcfc",
-        "fit tanh": "af7c22b607e4cf7e",
-    },
+    ): AVX512_AMD_DIGESTS,
 }
 """Each case's digest under each machine's dispatch (`dispatch.key`): the default model's density
 and gradient at Stan's 25 points of each world, and a short seeded fit's draws. A recorded key
@@ -193,21 +103,16 @@ Keys are not required of every machine because XLA's target names every vector f
 shows: one CPU under two hypervisors gives two keys, and GitHub's runners gave four new keys in two
 days, the last with the six digests of a key already recorded.
 
-The first key is an AVX2 Zen 3 machine's with glibc 2.43, natively and in Ubuntu 26.04; the second
-is the same machine's in Ubuntu 24.04, glibc 2.39, which draws the same digests since the tanh
+The digests are the lock's: jaxlib 0.12.1 moved all six on every machine from jaxlib 0.12.0's,
+which the rest of the same lock still draws. The keys are those read under the lock that took
+0.12.1: the AVX2 Zen 3, natively with glibc 2.44 and on GitHub's
+ubuntu-26.04 runners with 2.43, which draw the same six, and GitHub's EPYC 9V74 and 9V45, which
+differ in XLA's target, draw the Zen 3's densities and fits of their own. Under 0.12.0 the Zen 3
+also drew its digests in Ubuntu 24.04, glibc 2.39, and four Xeon keys of GitHub's runners drew
+densities and fits apart from the AMD machines'; no run under 0.12.1 has read those, so they are
+not recorded, and a Xeon runner that draws digests no key holds fails naming its key. The tanh
 curve's constant `atanh(1/2)` is a literal: glibc 2.39's `math.atanh(0.5)` is one ulp below the
-correctly rounded value, and it moved both tanh digests there. On the Zen 3, XLA held to AVX or to
-SSE4.2 moves all six digests and OpenBLAS held to its Sandy Bridge kernels both fits'; numpy on its
-baseline loops, OpenBLAS held to Zen's and two CPUs move none.
-
-The last six are GitHub's ubuntu-26.04 runners' on 2026-11-21 and 11-22 (EPYC 9V74, EPYC 9V45,
-Xeon 6975P-C, Xeon 8370C, Xeon 8573C twice), read off the tree that made the constant a literal.
-Each digest is one a machine drew before that change (`BEFORE_KEYS`), so they hold the machines'
-bits: the two AMD keys differ in XLA's target and draw the same digests, and the four Xeon keys
-differ in XLA's target and draw the 2026-10-28 sandbox's lognormal, normal and Student-t densities
-and its normal fit, and the Xeon 8573C's tanh density and fit. The two Xeon 8573C keys are one CPU
-on two hosts: one host shows its AMX, BF16 and FP16 instructions to XLA, the other does not, and
-both draw the same six digests."""
+correctly rounded value, and it moved both tanh digests there."""
 
 BEFORE_KEYS = {
     "a cloud sandbox with AVX-512 in Ubuntu 24.04 on 2026-10-28": {
@@ -293,16 +198,16 @@ def test_a_digest_is_held_to_its_own_dispatch_s_record(monkeypatch: pytest.Monke
     with no record passes a digest some recorded key holds for the case, and fails on any other
     with the key and the digest, naming the machine that drew it before keys."""
     monkeypatch.setattr(dispatch, "key", lambda: ZEN3)
-    _held("fit tanh", "36c34a2beb7a71c3")
-    for other in ("ccbcd9530d92475d", "dbddb83d18fdc8c5"):
+    _held("fit tanh", "29db37a2aa0c5b08")
+    for other in ("ccbcd9530d92475d", "5d649ecb406a399d"):
         with pytest.raises(AssertionError, match="'fit tanh' under Dispatch"):
             _held("fit tanh", other)
     forged = dataclasses.replace(ZEN3, openblas="numpy=SkylakeX scipy=SkylakeX")
     monkeypatch.setattr(dispatch, "key", lambda: forged)
-    for recorded in ("36c34a2beb7a71c3", "dbddb83d18fdc8c5", "af7c22b607e4cf7e"):
+    for recorded in ("29db37a2aa0c5b08", "5d649ecb406a399d"):
         _held("fit tanh", recorded)
     with pytest.raises(pytest.fail.Exception, match="'fit normal' digest"):
-        _held("fit normal", "36c34a2beb7a71c3")  # a digest recorded for another case only
+        _held("fit normal", "29db37a2aa0c5b08")  # a digest recorded for another case only
     with pytest.raises(pytest.fail.Exception) as failed:
         _held("fit tanh", "ccbcd9530d92475d")
     assert str(failed.value) == (
