@@ -162,7 +162,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: causaldyn/causaldyn-bench
-          ref: 067d93bfe51c48729db4609465dfaf8d99d8795d
+          ref: cd22879b6f5dd628b0664b2e95b305681eb17d62
           path: causaldyn-bench
           persist-credentials: false
       - name: Install uv
