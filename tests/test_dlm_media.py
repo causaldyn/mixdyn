@@ -22,7 +22,6 @@ import math
 from collections import Counter
 from types import MappingProxyType
 
-import jax
 import numpy as np
 import pytest
 from chc import response
@@ -180,8 +179,8 @@ def test_each_curve_is_half_its_ceiling_at_the_half_saturation_point(shape) -> N
     assert float(curve(8e13)) == pytest.approx(1.0, rel=1e-6)
 
 
-def test_a_transform_needs_double_precision() -> None:
-    with jax.enable_x64(False), pytest.raises(ValueError, match="double precision"):
+def test_a_transform_needs_double_precision(single_precision) -> None:
+    with single_precision(), pytest.raises(ValueError, match="double precision"):
         TV.column(spend("tv"))
 
 

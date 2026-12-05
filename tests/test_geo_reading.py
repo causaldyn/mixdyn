@@ -28,6 +28,7 @@ from mixdyn.experiments.reading import (
 )
 
 
+@pytest.mark.lock_bound
 def test_a_placebo_standard_error_is_bit_identical_on_a_fixed_series() -> None:
     """`PlaceboNoise` shares its windows' effective count with the geo readers; its outputs are
     the ones it gave before the count moved into a helper, to the last bit."""
@@ -486,6 +487,7 @@ def _paired_design(matched: list[tuple[Geo, Geo]], swapped: int) -> GeoTest:
     )
 
 
+@pytest.mark.lock_bound
 def test_the_defaults_read_as_they_did_before_the_randomisation_readings() -> None:
     """`read_did` and `read_tbr` gained `variance="unit_placebo"`, `pairs=` and `seed=`: at their
     defaults every reader reads a fixed panel to the bits it read before."""

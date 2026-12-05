@@ -29,6 +29,7 @@ def document() -> dict[str, Any]:
     return run("dlm", "small", 12, 0, command="python -m validation.sbc --engine dlm")
 
 
+@pytest.mark.lock_bound
 def test_the_harness_runs_on_the_smallest_engine(document: dict[str, Any]) -> None:
     summary = document["summary"]
     assert (summary["simulations"], summary["fitted"], summary["failed"]) == (12, 12, 0)
@@ -48,6 +49,7 @@ def test_the_harness_runs_on_the_smallest_engine(document: dict[str, Any]) -> No
     assert document["date"] in text
 
 
+@pytest.mark.lock_bound
 def test_its_ranks_are_in_range(document: dict[str, Any]) -> None:
     ranks = np.array([r["ranks"] for r in document["records"]])
     assert ranks.dtype.kind == "i"
@@ -55,6 +57,7 @@ def test_its_ranks_are_in_range(document: dict[str, Any]) -> None:
     assert ranks.max() <= THINNED
 
 
+@pytest.mark.lock_bound
 def test_its_uniformity_test_does_not_reject(document: dict[str, Any]) -> None:
     """At 0.001, block by block: on 12 simulations the test has little power, and the check is
     that the harness, its ranks and its test, does not break calibration it has."""

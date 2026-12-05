@@ -23,7 +23,7 @@ classifiers = [
 # against uv.lock (ADR 0001).
 dependencies = [
     "causal-hybrid-control>=1.2.0",
-    "jax>=0.4.30",
+    "jax>=0.4.31",
     "numpy>=2.3",
     "scipy>=1.16",
 ]
@@ -43,7 +43,7 @@ dev = [
     # frames for the tests alone: read_panel takes pandas and polars frames, and neither is a
     # runtime package; 2.3.3 is the first pandas with wheels for Python 3.14
     "pandas>=2.3.3",
-    "polars>=1.0",
+    "polars>=1.1",
 ]
 docs = [
     "mkdocs-material>=9.7.7",
@@ -76,6 +76,9 @@ testpaths = ["tests"]
 addopts = "-q"
 pythonpath = ["scripts", "."]
 filterwarnings = ["error"]
+markers = [
+    "lock_bound: pins a result's bits, a recorded digest or an API to the lock's versions; CI's test-lowest job, which runs at every floor, deselects it",
+]
 
 [tool.ty.environment]
 python-version = "3.12"

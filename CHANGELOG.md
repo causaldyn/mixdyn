@@ -37,6 +37,9 @@ changes a public name.
 
 ### Fixed
 
+- **jax's floor is 0.4.31, not 0.4.30.** `fit_bayes`'s pointwise read and `fit_nested` call
+  `jax.lax.map` with `batch_size`, which jax 0.4.31 added; under 0.4.30 they raised `TypeError`.
+  CI's new `test-lowest` job, which runs the tests at every floor, found it.
 - **A geo export's market reads its tests' shares the same under every hash seed.**
   `scorecard.arms.panel` summed each test's geo populations over a set of geo names, as NumPy
   floats, which Python's `sum` adds in the set's order without compensation, so a share's last bit

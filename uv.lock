@@ -616,7 +616,7 @@ docs = [
 [package.metadata]
 requires-dist = [
     { name = "causal-hybrid-control", specifier = ">=1.2.0" },
-    { name = "jax", specifier = ">=0.4.30" },
+    { name = "jax", specifier = ">=0.4.31" },
     { name = "numpy", specifier = ">=2.3" },
     { name = "scipy", specifier = ">=1.16" },
 ]
@@ -625,7 +625,7 @@ requires-dist = [
 dev = [
     { name = "hypothesis", specifier = ">=6.100" },
     { name = "pandas", specifier = ">=2.3.3" },
-    { name = "polars", specifier = ">=1.0" },
+    { name = "polars", specifier = ">=1.1" },
     { name = "pytest", specifier = ">=8" },
     { name = "ruff", specifier = ">=0.6" },
     { name = "ty", specifier = ">=0.0.61" },

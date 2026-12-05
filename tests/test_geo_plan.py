@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import dataclasses
 
-import jax
 import numpy as np
 import pytest
 from chc.allocation import allocate
@@ -389,10 +388,10 @@ def test_it_refuses_a_plan_it_cannot_make_naming_what_is_wrong(change, match):
         _plan(**arguments)
 
 
-def test_it_refuses_to_plan_in_single_precision():
-    with jax.enable_x64(False), pytest.raises(ValueError, match="double precision"):
+def test_it_refuses_to_plan_in_single_precision(single_precision):
+    with single_precision(), pytest.raises(ValueError, match="double precision"):
         _plan()
-    with jax.enable_x64(False):
+    with single_precision():
         single = Response(KERNELS[0], CURVES[0], 1100.0)
     responses = {NORTH: RESPONSES[NORTH] | {SEARCH: single}, SOUTH: RESPONSES[SOUTH]}
     with pytest.raises(ValueError, match=r"\[\('north', 'search'\)\] hold single-precision"):

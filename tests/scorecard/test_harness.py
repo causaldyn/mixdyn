@@ -306,6 +306,7 @@ def test_records_score_beside_the_built_in_arms_and_report(layout, capsys):
     assert "ROI error above 0.25 (return)" in flagged
 
 
+@pytest.mark.lock_bound
 def test_a_steps_compiling_is_jax_s_tracing_lowering_and_compiling_within_it(layout):
     observation = _observation(layout, TRACK_M2.pilots["drawn"][0])
     events = (

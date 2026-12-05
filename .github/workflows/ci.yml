@@ -164,7 +164,7 @@ jobs:
           tests/test_feedback.py::test_the_flag_reads_paid_shopping_s_bidding_rule
 
   # The floors in pyproject.toml are published: an install pairs mixdyn with any version they admit,
-  # causal-hybrid-control 1.2.0 and jax 0.4.30 among them, where every leg above runs the lock's.
+  # causal-hybrid-control 1.2.0 and jax 0.4.31 among them, where every leg above runs the lock's.
   # This one resolves each direct dependency, the dev group's included, to its floor on the oldest
   # CPython the engine supports and runs `rest`'s tests there; the lock it writes is not kept, and
   # `--no-sync` keeps `uv run` from resolving it again at the highest versions.
@@ -181,10 +181,12 @@ jobs:
       - name: Tests
         env:
           TESTS: *rest
-        # set -f: a node id's brackets are not a glob.
+        # set -f: a node id's brackets are not a glob. `lock_bound` tests pin bits, digests or APIs
+        # to the lock's versions (the dependency gate reads the uv.lock this job rewrites); every
+        # other leg runs them.
         run: |
           set -f
-          uv run --no-sync pytest $TESTS --durations=10
+          uv run --no-sync pytest $TESTS -m "not lock_bound" --durations=10
 
   # The documentation site's build, strict, as docs.yml builds it before deploying: a page that
   # names a missing file, a broken link or a docstring the renderer cannot read fails here, on the

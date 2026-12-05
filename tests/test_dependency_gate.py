@@ -112,5 +112,6 @@ def test_the_gate_fails_on_a_repository_with_a_planted_package(
     assert "statsmodels  via mixdyn -> helper -> statsmodels" in reported
 
 
+@pytest.mark.lock_bound
 def test_the_repository_passes_its_own_gate() -> None:
     assert main(REPO) == 0
