@@ -390,7 +390,9 @@ def signed_sample(
         smoothed_cov[t] = _sym(
             full_cov[t] + full_back[t] @ (smoothed_cov[t + 1] - full_prior[t + 1]) @ full_back[t].T
         )
-    starts = [np.concatenate([[0], 1 + np.flatnonzero(w[:, j, j] > 0.0)]) for j in cs]
+    starts = [
+        np.concatenate((np.zeros(1, np.intp), 1 + np.flatnonzero(w[:, j, j] > 0.0))) for j in cs
+    ]
     times = np.unique(np.concatenate(starts))
     step = np.concatenate(starts)
     which = np.repeat(np.arange(len(cs)), [run.size for run in starts])

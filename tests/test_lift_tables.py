@@ -18,7 +18,6 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-import polars as pl
 import pytest
 
 from mixdyn import Cadence, Channel, Geo, MediaPanel, Revenue
@@ -84,7 +83,10 @@ PANEL = _panel()
 def _frame(data: dict[str, list[Any]], library: str) -> Any:
     if library == "dict":
         return data
-    return pd.DataFrame(data) if library == "pandas" else pl.DataFrame(data)
+    if library == "pandas":
+        return pd.DataFrame(data)
+    pl = pytest.importorskip("polars", reason="polars ships no free-threaded build")
+    return pl.DataFrame(data)
 
 
 @pytest.mark.parametrize("library", ["dict", "pandas", "polars"])
