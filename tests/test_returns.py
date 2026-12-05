@@ -52,7 +52,9 @@ def test_a_window_s_contribution_is_what_the_decomposition_puts_in_its_periods()
     parts = returns(channel, spend, slice(0, 25)).contribution
     parts += returns(channel, spend, slice(25, None)).contribution
     assert parts == pytest.approx(whole, rel=1e-13)
-    expected = 3.0 * np.sum(channel.curve(np.convolve(spend, 0.7 ** np.arange(LONG))[:40][25:]))
+    expected = 3.0 * float(
+        np.sum(channel.curve(np.convolve(spend, 0.7 ** np.arange(LONG))[:40][25:]))
+    )
     assert returns(channel, spend, slice(25, None)).contribution == pytest.approx(
         expected, rel=1e-12
     )

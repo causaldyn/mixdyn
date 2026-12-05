@@ -473,7 +473,7 @@ def _decode(node: Any, archive: zipfile.ZipFile, where: str) -> Any:
         pairs = _held(node, "$dict", list, where)
         if not all(isinstance(pair, list) and len(pair) == 2 for pair in pairs):
             raise FormatError(f"{where}: $dict holds an item that is not a [key, value] pair")
-        items = _hashed(
+        items: dict[Any, Any] = _hashed(
             dict,
             [
                 (_decode(k, archive, f"{where} key"), _decode(v, archive, f"{where}[{_short(k)}]"))

@@ -29,6 +29,12 @@ changes a public name.
 
 ### Changed
 
+- **CPython 3.15 is the development default, and free-threaded 3.15t is tested.** CI's legs run
+  on 3.15, `rest` runs again on 3.12, 3.13, 3.14 and 3.15t; on 3.15t polars, which ships no
+  free-threaded build, is not installed and its test cases skip. The lock takes the newest
+  release of every package (jax 0.12.1, numpy 2.5.5, pandas 3.1.2, polars 2.2.0, ruff 0.17.6,
+  ty 1.2.0 among them), and the workflows' actions move to their newest releases. The runtime
+  floors do not move.
 - **Every public name is documented.** The names `tests/test_public_names.py` listed as not
   documented yet carry a docstring or the string after their alias: `dumps` and `loads`,
   `CheckCode`, `Geo`, and the aliases `ColumnData`, `KpiUnit`, `Goal`, `Recommendation`, `Cost`,

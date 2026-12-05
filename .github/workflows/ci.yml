@@ -14,9 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Install uv
-        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
-          python-version: "3.14"
+          python-version: "3.15"
       - name: Sync dependencies
         # --locked fails when uv.lock is stale against pyproject.toml rather than quietly
         # re-resolving, so the dependency gate below reads the lock that was reviewed.
@@ -36,7 +36,8 @@ jobs:
   # groups below split them by those times, and `rest` runs the suite without exactly the node ids
   # the groups name, so a test no group names, a new world's among them, runs there: removing a
   # group means removing its ids from `rest`'s too. `rest` runs again on the oldest CPythons the
-  # engine supports (ADR 0054) and on the newest, its node ids the same list.
+  # engine supports (ADR 0054), on 3.14 and on free-threaded 3.15t, its node ids the same list;
+  # every other leg runs on 3.15.
   test:
     name: test (${{ matrix.group }})
     runs-on: ubuntu-latest
@@ -81,8 +82,13 @@ jobs:
           - group: rest-3.13
             python: "3.13"
             tests: *rest
-          - group: rest-3.15
-            python: "3.15"
+          - group: rest-3.14
+            python: "3.14"
+            tests: *rest
+          # Free-threaded: polars ships no free-threaded build, so its cases skip.
+          - group: rest-3.15t
+            python: "3.15t"
+            without: --no-install-package polars --no-install-package polars-runtime-32
             tests: *rest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -91,11 +97,11 @@ jobs:
           # the last release tag, and skips in a shallow clone (ADR 0103).
           fetch-depth: 0
       - name: Install uv
-        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
-          python-version: ${{ matrix.python || '3.14' }}
+          python-version: ${{ matrix.python || '3.15' }}
       - name: Sync dependencies
-        run: uv sync --locked
+        run: uv sync --locked ${{ matrix.without }}
       - name: Cache JAX's compiled programs
         # JAX's own key for a program hashes its HLO, jaxlib's version, the compile options and
         # the CPU's model and features, so a program compiled on another runner model is never
@@ -147,9 +153,9 @@ jobs:
           path: causaldyn-bench
           persist-credentials: false
       - name: Install uv
-        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
-          python-version: "3.14"
+          python-version: "3.15"
       - name: Sync dependencies
         run: uv sync --locked
       - name: Tests that need the bench
@@ -173,7 +179,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Install uv
-        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           python-version: "3.12"
       - name: Sync the floors
@@ -196,9 +202,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Install uv
-        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
-          python-version: "3.14"
+          python-version: "3.15"
       - name: Sync dependencies
         run: uv sync --locked --group docs
       - name: Build the site

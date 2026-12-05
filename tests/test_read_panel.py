@@ -7,7 +7,6 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-import polars as pl
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -487,6 +486,7 @@ def frame(data: dict[str, np.ndarray], library: str) -> Any:
     """The table as a pandas or a polars frame, its text in the library's own text type."""
     if library == "pandas":
         return pd.DataFrame(data)
+    pl = pytest.importorskip("polars", reason="polars ships no free-threaded build")
     return pl.DataFrame(
         {
             name: values.tolist() if values.dtype == object else values
@@ -525,7 +525,7 @@ def test_a_frames_missing_value_reads_as_missing(library: str) -> None:
     if library == "pandas":
         table["sales"] = pd.array(sales, dtype="Float64")
     else:
-        table = table.with_columns(pl.Series("sales", sales))
+        table = table.with_columns(pytest.importorskip("polars").Series("sales", sales))
     panel = read(table)
     (warning,) = others(panel.issues)
     assert warning.code is IssueCode.MISSING_KPI
