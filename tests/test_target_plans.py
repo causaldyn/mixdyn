@@ -143,7 +143,10 @@ def test_the_worlds_are_family_12s_and_each_channels_gain_is_the_benchs() -> Non
     for world in WORLDS:
         history = MERIDIAN.world("priors", world["seed"]).history
         quarter = Quarter.after(history, BENCH_BOX)
-        np.testing.assert_array_equal(quarter.status_quo, world["status_quo"])
+        # Not to the bit: the bench draws spend through numpy's float64 exp, log and sin, which
+        # take numpy's own AVX-512 kernels on a host that has them and libm's elsewhere, and the
+        # two can differ in the last place; a hosted CI runner may be of either kind.
+        np.testing.assert_allclose(quarter.status_quo, world["status_quo"], rtol=1e-14, atol=0.0)
         truth = Truth(world)
         for c, cell in enumerate(cells(history, quarter)):
             for rate in (truth.least[c], truth.most[c]):
