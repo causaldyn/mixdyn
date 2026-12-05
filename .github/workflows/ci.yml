@@ -35,9 +35,9 @@ jobs:
   # one's (`--durations` prints them). Run in turn they took most of the suite's half hour. The
   # groups below split them by those times, and `rest` runs the suite without exactly the node ids
   # the groups name, so a test no group names, a new world's among them, runs there: removing a
-  # group means removing its ids from `rest`'s too. `rest` runs again on the oldest CPythons the
-  # engine supports (ADR 0054), on 3.14 and on free-threaded 3.15t, its node ids the same list;
-  # every other leg runs on 3.15.
+  # group means removing its ids from `rest`'s too. `rest` runs again on free-threaded 3.15t, its
+  # node ids the same list, and on main on older CPythons (`test-versions`); every other leg runs
+  # on 3.15.
   test:
     name: test (${{ matrix.group }})
     runs-on: ubuntu-latest
@@ -76,21 +76,12 @@ jobs:
               --deselect tests/test_bayes_mmm.py::test_the_posterior_is_stan_s[tanh-uniform]
               --deselect tests/test_nested.py::test_the_joint_posterior_is_stan_s[both]
               --deselect tests/test_nested.py::test_the_joint_posterior_is_stan_s[mediated]
-          - group: rest-3.12
-            python: "3.12"
-            tests: *rest
-          - group: rest-3.13
-            python: "3.13"
-            tests: *rest
-          - group: rest-3.14
-            python: "3.14"
-            tests: *rest
           # Free-threaded: polars ships no free-threaded build, so its cases skip.
           - group: rest-3.15t
             python: "3.15t"
             without: --no-install-package polars --no-install-package polars-runtime-32
             tests: *rest
-    steps:
+    steps: &test-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           # The whole history and its tags: tests/test_public_api.py reads the public surface at
@@ -126,6 +117,28 @@ jobs:
         run: |
           set -f
           uv run pytest ${{ matrix.tests }} --durations=10
+
+  # `rest` on the oldest CPythons the engine supports (ADR 0054) and on 3.14, on main's pushes
+  # only: they are about 60 % of a run's minutes, which a private repository pays for, and on a
+  # pull request test-lowest already runs the oldest CPython at the floors.
+  test-versions:
+    name: test (${{ matrix.group }})
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: rest-3.12
+            python: "3.12"
+            tests: *rest
+          - group: rest-3.13
+            python: "3.13"
+            tests: *rest
+          - group: rest-3.14
+            python: "3.14"
+            tests: *rest
+    steps: *test-steps
 
   # The tests that need the bench: tests/scorecard/ and the four outside it. Every other leg runs
   # without the bench, where each of them skips, so a public planner that stopped being its scored
