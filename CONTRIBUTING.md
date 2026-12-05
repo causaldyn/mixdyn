@@ -27,7 +27,8 @@ uv run pytest
 ```
 
 The full suite samples several posteriors and takes a while; CI splits it into groups
-(`.github/workflows/ci.yml`) and runs the rest of it on Python 3.12, 3.13, 3.14 and 3.15.
+(`.github/workflows/ci.yml`) and runs the rest of it on Python 3.15 and free-threaded 3.15t, and
+on main also on 3.12, 3.13 and 3.14.
 
 ## What a change should look like
 
