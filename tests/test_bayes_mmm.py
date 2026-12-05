@@ -258,6 +258,7 @@ def test_on_qr_coordinates_the_posterior_is_stan_s() -> None:
     assert np.all(fit.e_bfmi > 0.3)
 
 
+@pytest.mark.lock_bound
 @pytest.mark.parametrize("name", sorted(STAN["cases"]))
 def test_qr_coordinates_whiten_the_linear_block_and_leave_the_rest(name: str) -> None:
     """The map from QR coordinates to the model's is `R*^-1` on the level, the calendar and the
