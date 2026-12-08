@@ -397,6 +397,12 @@ def read_sdid(
     `variance="unit_placebo"` the placebos are read by their studentised distribution, its
     interval's half at 95 % over `z(0.975)` the estimate's error, and `quantile` is not read.
 
+    The default is conservative: on ADR 0058's null panels it rejects 0.028 to 0.038 of true nulls
+    at 5 % over 1000 draws, under the band's floor of 0.03 in two of six cells. "unit_placebo"
+    reads 0.032 to 0.052 there, but it refuses a panel whose assignments are too few to reject at
+    5 %, as 5 or 6 geos with one or two treated are, where the default reads
+    (`validation/aa_audit.md`).
+
     Raises:
         ValueError: on an `alpha` outside `(0, 1)`, fewer than 2 replications, a treated or control
             geo not in the panel, a geo both treated and a control, dates not the panel's or `end`

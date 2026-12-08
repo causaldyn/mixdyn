@@ -255,6 +255,10 @@ def read_tbr(
     `variance="unit_placebo"`, read by unit placebos over the design's matched `pairs`, drawn by
     `seed` where they are too many to enumerate; see the module.
 
+    The default is conservative: on ADR 0058's null panels it rejects 0.012 to 0.023 of true nulls
+    at 5 % over 1000 draws, under the band's floor of 0.03 in every cell (`validation/aa_audit.md`).
+    Its unit-placebo alternative fails a cell too (ar1 at 10 geos, 0.029), so the default stays.
+
     Raises:
         ValueError: on what `_series` refuses; `alpha` outside `(0, 1)`; `warmup` not a whole
             number, at least 3; `variance` none of the readings; at "placebo", fewer than `warmup`
