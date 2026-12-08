@@ -45,7 +45,8 @@ on, the KPI the periods on gained over the channel off. Two methods read its err
   difference's variance too small: 0.69 to 0.84 of it over 4 to 12 blocks, where lag 0 reads it
   whole. Neither holds its size on every cell of ADR 0056: "newey-west" over-rejects everywhere,
   "lag-0" where a washout meets a noise that persists across blocks. "hac" is a reporting
-  fallback, not a test with a size.
+  fallback, not a test with a size: on ADR 0058's null panels, at the default bandwidth, it
+  rejects 0.080 to 0.125 of true nulls at 5 % (`validation/aa_audit.md`).
 - "jackknife": the half-panel jackknife's error. The blocks are cut into two halves in time, the
   first `ceil(blocks / 2)` and the last as many, an odd count's two sharing its middle block, and
   each half's difference is read over its own kept periods, kept as the whole test keeps them.

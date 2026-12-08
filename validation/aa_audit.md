@@ -11,6 +11,11 @@ at any `--jobs`). The harness, its panels, its designs and its seeds are `valida
 docstring; the decision it informs is ADR 0058. `tests/test_aa_audit.py` reads 3 of these cells
 over their first 60 draws.
 
+Re-run whole on 2026-12-08 at `main` `66e1e44`, after the last reader change (2026-11-07) and the
+move to CPython 3.15 with every lock at its newest versions: every one of the 66 cells below, the
+switchback's included, came out the same, digit for digit. The cells read over 1000 draws were not
+re-run.
+
 Each cell is 200 null panels of 104 weeks: no treatment effect, the noise `ar1` (a first-order
 autoregression of 0.5), `trend` (the same and a linear trend of its own a geo) or `shift` (the
 same and a level shift all geos share from a random week), at 10 or 30 geos. FPR is the share of
@@ -62,7 +67,7 @@ The national KPI summed over the geos, 26 blocks of 4 weeks, a washout of 1, hal
 read by each method `mixdyn.experiments.switchback.Method` names at `origin/main` on 2026-10-31.
 The `switchback:jackknife` rows were added on 2026-11-06 with the method (ADR 0056), on the same
 panels and designs, by `python -m validation.aa_audit --readers switchback:jackknife`; the other
-rows were not rerun.
+rows were not rerun. All of them were on 2026-12-08, unchanged.
 
 | reader | noise | geos | FPR | SE | coverage | band |
 | --- | --- | --- | --- | --- | --- | --- |
