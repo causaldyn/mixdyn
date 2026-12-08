@@ -46,7 +46,10 @@ euro on M4's worlds ("Where it loses"): with no lift test the data do not identi
 curve beyond the range its spend was logged in. A later search for a k = 0 rule within δ on family 4
 found none: its rule, frozen on M4's worlds and read once on held-out worlds, still trailed
 PyMC-Marketing by +0.046 and Orbit by +0.054 a euro (M5's pre-registration, its Scope), so M5 did
-not run the rung.
+not run the rung. A bound on what any rule can read from one history there finds no room a
+feasible test can use ("What no rule can read on family 4 at k = 0"). So with no lift test, mixdyn
+does not claim S-curve worlds. That scope was set after the loss was read: it changes no verdict,
+the loss stays in every table, and a run that claims every family-rung must pre-register it.
 
 This is a non-inferiority claim. It does not say that mixdyn is the best MMM, and it does not say
 that mixdyn is within δ of every maintained MMM (see "No headline" below).
@@ -584,6 +587,48 @@ and M5 fails on the bias and the coverage; family-rung by family-rung, it passes
   the status quo's. This too was read late, and no flag was chosen by it.
 - **Not recalibrated.** A wider interval fitted to these records would be a new rule, read on the
   worlds it was fitted to. `MarginPlan`'s docstring states the coverage measured here.
+
+## What no rule can read on family 4 at k = 0
+
+Computed post hoc on 2026-12-08, after the loss was read, from the bench's generator and the runs'
+per-world regrets. No statistic was chosen by its regret.
+
+- **The question.** Can any statistic of one history with no lift test tell an S-curve world from
+  a concave one well enough to route it? For each of M4's 522 family 4 worlds, the concave twin is
+  the Michaelis–Menten curve in adstock, with each channel's half-saturation and retention free,
+  that comes closest to the S-world's mean sales at the logged spend. The detectability d is the
+  norm of the two worlds' mean difference once the regression's 23 nuisance columns are projected
+  out, whitened by `margin held`'s error model, with Gaussian noise. No test of size α has more
+  power against the twin than the Neyman–Pearson bound Φ(d − z₁₋α).
+- **The size of d.** p10 / p50 / p90 over the worlds: hill-2 0.54 / 0.70 / 0.89, weibull-2
+  0.81 / 1.13 / 1.47, logistic-4 1.29 / 2.14 / 2.94. Television carries 66 to 85 % of d².
+- **The router.** It plays `margin held` and switches to plain `margin` when a test of size α
+  rejects the twin. It reaches the Neyman–Pearson power on family 4 and fires at rate α on the
+  concave families. Router less rival, a euro, family 4 pooled, with 95 % intervals over the worlds:
+
+| α | Power | Family 4, PyMC-Marketing | Family 4, Orbit | Cost on family 6 | Cost on family 15 |
+|---|---|---|---|---|---|
+| 0 | – | +0.135 [+0.100, +0.171] | +0.136 [+0.100, +0.173] | 0 | 0 |
+| 0.01 | 0.21 | +0.084 [+0.049, +0.119] | +0.085 [+0.047, +0.122] | +0.002 | −0.001 |
+| 0.05 | 0.38 | +0.050 [+0.014, +0.085] | +0.051 [+0.012, +0.089] | +0.009 | −0.003 |
+| 0.10 | 0.50 | +0.030 [−0.005, +0.066] | +0.031 [−0.008, +0.070] | +0.017 | −0.006 |
+| 0.20 | 0.64 | +0.008 [−0.028, +0.044] | +0.009 [−0.031, +0.049] | +0.034 [+0.027, +0.042] | −0.012 |
+
+- **What the table says.** Only at α = 0.2 does the router come within δ of both rivals, and its
+  upper end against Orbit is +0.049. That router knows each world's twin and its noise covariance.
+  A test that can be run keeps less than the full d, and one that keeps less than 97.7 % of it is
+  not within δ. So routing cannot recover the rung: there is room only at the bound itself.
+- **Two-point form.** For each pair of worlds, no rule's worst regret is below sep · Φ(−d/2), where
+  sep is the least summed regret one plan can have on both worlds. Its mean over 300 pilot worlds
+  is 0.008 (hill-2), 0.011 (weibull-2) and 0.018 (logistic-4) a euro.
+- **Checks.** Maxima derives the likelihood ratio, the power and the overlap 2Φ(−d/2), and
+  recomputes d with an independent formula for the inverse covariance; the two agree to 2e-13
+  relative. A Monte Carlo of 10⁶ draws on three worlds agrees with the power to two decimals.
+- **A control that failed.** Family 17's twins were built to tie, and they read d = 1.12 to 1.65.
+  They tie a ridge fit's held-out log score, not the likelihood: an optimal test also reads the
+  weekly jitter of spend about the ramp. The second control passed in part: when television's
+  spend spans the bend, d rises from 0.76 to 1.54 (hill-2), 0.52 to 1.77 (weibull-2) and 2.38 to
+  4.82 (logistic-4) on one made-up world each, which is large only on logistic-4.
 
 ## M4's deviations
 

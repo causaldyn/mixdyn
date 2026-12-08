@@ -44,7 +44,7 @@ equal split, on 37 of 38 pre-registered family-rungs. Three scored runs read the
 each pre-registration frozen before any confirmatory world was fitted. The one family-rung not
 within δ is family 4, S-curves, with no lift test: there mixdyn's plan loses to Orbit's by +0.136
 and to PyMC-Marketing's by +0.135 a euro, because the data do not identify television's curve
-beyond the range its spend was logged in.
+beyond the range its spend was logged in. With no lift test, mixdyn does not claim S-curve worlds.
 
 <!-- record:scoreboard -->
 | Of 38 family-rungs, mixdyn | Meridian | PyMC-Marketing | Orbit | Status quo | Equal split |
