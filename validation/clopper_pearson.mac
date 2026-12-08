@@ -1,0 +1,73 @@
+/* Clopper and Pearson's interval of a covered share (scripts/readme_record.py, clopper_pearson,
+   which reads scipy's beta quantiles; tests/test_readme.py reads the values printed here as
+   MAXIMA_CP and holds the script's to them).
+
+   For k worlds of n covered, the central 95 % interval [L, U] solves
+       P(X >= k | n, L) = 0.025 for k > 0, L = 0 at k = 0,
+       P(X <= k | n, U) = 0.025 for k < n, U = 1 at k = n,
+   X binomial. Each tail is summed term by term to 40 digits, its first coefficient exact, and
+   each end is found by bisection: no beta function is read.
+
+     STEP 1  both ends of 5374 of 6088 (`margin held`'s covered worlds over M4 and M5, the share
+             the honest-uplift verdict reads) and of 1 of 240 (`anchored floored` on M5's family
+             15), each tail at its end within 1e-25 of 0.025
+     STEP 2  at k = n the lower end is 0.025^(1/n) in closed form, at k = 0 the upper end is
+             1 - 0.025^(1/n); the bisection meets both at n = 240 within 1e-25
+     STEP 3  the tail is the regularised incomplete beta the script's quantile inverts:
+             P(X >= k | n, p) = I_p(k, n - k + 1), at p = 1/50, k = 1, n = 240, within 1e-25
+
+   Run: timeout 120 maxima --very-quiet -Q -b validation/clopper_pearson.mac */
+
+display2d : false$
+ratprint : false$
+fpprec : 40$
+linel : 400$
+/* batch echoes the source, so the failing verdict is built here, never written whole */
+verdict(ok) := if ok then "(PASS)" else sconcat("(FA", "IL)")$
+print("================================================================")$
+print("CLOPPER AND PEARSON'S INTERVAL OF A COVERED SHARE")$
+print("================================================================")$
+
+tail : bfloat(1/40)$
+eps : bfloat(10)^(-25)$
+
+/* P(lo <= X <= hi | n, p), 0 < p < 1: the first term from the exact coefficient, each next one
+   by the ratio (n - i) / (i + 1) p / (1 - p) */
+terms(lo, hi, n, p) := block([q : 1 - p, t, s],
+    t : bfloat(binomial(n, lo)) * p^lo * q^(n - lo),
+    s : t,
+    for i : lo thru hi - 1 do (t : t * (n - i) / (i + 1) * p / q, s : s + t),
+    s)$
+upper_tail(k, n, p) := terms(k, n, n, p)$
+lower_tail(k, n, p) := if k < n / 2 then terms(0, k, n, p) else 1 - terms(k + 1, n, n, p)$
+
+/* the root of f(p) = 0 in (0, 1), f increasing if up, by 110 halvings */
+bisect(f, up) := block([a : 0b0, b : 1b0, m],
+    for j : 1 thru 110 do (
+        m : (a + b) / 2,
+        if is(f(m) > 0) = up then b : m else a : m),
+    (a + b) / 2)$
+
+cp_low(k, n) := if k = 0 then 0b0 else bisect(lambda([p], upper_tail(k, n, p) - tail), true)$
+cp_high(k, n) := if k = n then 1b0 else bisect(lambda([p], lower_tail(k, n, p) - tail), false)$
+
+/* ===== STEP 1: two covered shares ===== */
+ok1 : true$
+for case in [[5374, 6088], [1, 240]] do block([k : case[1], n : case[2], lo, hi],
+    lo : cp_low(k, n),
+    hi : cp_high(k, n),
+    print("MAXIMA_CP", k, n, lo, hi),
+    ok1 : ok1 and abs(upper_tail(k, n, lo) - tail) < eps and abs(lower_tail(k, n, hi) - tail) < eps)$
+print("STEP 1", verdict(ok1))$
+
+/* ===== STEP 2: the closed forms at k = n and k = 0 ===== */
+closed : bfloat(1/40)^(1/240)$
+step2 : [cp_low(240, 240) - closed, cp_high(0, 240) - (1 - closed)]$
+print("MAXIMA_CP", 240, 240, cp_low(240, 240), 1b0)$
+print("STEP 2  bisection less the closed forms =", step2)$
+print("STEP 2", verdict(every(lambda([d], abs(d) < eps), step2)))$
+
+/* ===== STEP 3: the tail is the regularised incomplete beta ===== */
+step3 : upper_tail(1, 240, bfloat(1/50)) - beta_incomplete_regularized(1, 240, bfloat(1/50))$
+print("STEP 3  tail less I_p =", step3)$
+print("STEP 3", verdict(abs(step3) < eps))$

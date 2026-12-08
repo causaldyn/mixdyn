@@ -11,7 +11,10 @@ into one of those blocks fails here. Each cell of the claim's table and of the s
 against its run's reading apart from the script that writes it, and so is each count, interval and
 level the prose beside the tables states. The page's post hoc reading of the diagnostics is
 written the same way from `m4_flags.json` and `m5_flags.json`, which read the same `scores.jsonl`
-as the runs' records; each flag's word is checked against its interval apart from the script."""
+as the runs' records; each flag's word is checked against its interval apart from the script. The
+reading of the claim planners' stated gain against the realised gain is written from `m4_gain.json`
+and `m5_gain.json`, world by world; each of its cells is recomputed from the worlds apart from the
+script, and two of its Clopper-Pearson ends in Maxima."""
 
 from __future__ import annotations
 
@@ -19,6 +22,8 @@ import hashlib
 import inspect
 import json
 import re
+import shutil
+import subprocess
 import tomllib
 from collections.abc import Iterator
 from pathlib import Path
@@ -26,6 +31,7 @@ from typing import Any
 
 import numpy as np
 import pytest
+from scipy import stats
 
 import readme_record
 import record_charts
@@ -119,6 +125,9 @@ def test_each_record_table_sits_in_the_section_that_names_it() -> None:
         "compute": "Compute",
         "flags": "What the diagnostics tell (post hoc)",
         "fit-regret": "What the diagnostics tell (post hoc)",
+        "gain": GAIN,
+        "gain-verdict": GAIN,
+        "gain-reliability": GAIN,
     }
     assert sorted([*placed, "scoreboard"]) == sorted(readme_record.RENDERERS)
     assert [
@@ -500,6 +509,11 @@ def test_every_interval_typed_beside_the_tables_is_a_reading_s() -> None:
         for c in record["reading"]["comparisons"]
         if c["mean"] is not None
     }
+    printed |= {
+        (round(h.mean, 4), round(h.low, 4), round(h.high, 4))
+        for arm in readme_record.gain_arms(RECORDS)
+        for h in [readme_record.gain_verdict(RECORDS, arm)]
+    }
     assert typed
     assert [t for t in typed if tuple(map(_number, t)) not in printed] == []
 
@@ -640,6 +654,7 @@ def test_the_pages_show_the_charts_the_script_draws_pinned_to_the_release() -> N
 
 
 DIAGNOSTICS = "What the diagnostics tell (post hoc)"
+GAIN = "Stated gain against realised gain (read late)"
 FLAG_RUNS = ("m4", "m5")
 
 
@@ -799,6 +814,221 @@ def test_the_fit_readings_the_text_states_are_the_records() -> None:
         ("meridian", "review r2"),
         ("ridge", "r2"),
     }
+
+
+GAIN_COLUMNS = ["uplift", "covered", "z", "beats", "above"]
+
+
+def _gain_reads() -> dict[tuple[str, int, int], dict[str, Any]]:
+    return {
+        (run, read["family"], read["k"]): read
+        for run in FLAG_RUNS
+        for read in RECORDS[run]["gain"]["reads"]
+    }
+
+
+def _gain_columns(read: dict[str, Any]) -> dict[str, np.ndarray]:
+    rows = read["rows"]
+    out = {name: np.array([r[i] for r in rows]) for i, name in enumerate(GAIN_COLUMNS)}
+    out["moved"] = np.array([r[2] is not None for r in rows])
+    out["z"] = np.array([np.nan if r[2] is None else r[2] for r in rows], dtype=float)
+    return out
+
+
+def _exact(k: int, n: int) -> tuple[float, float]:
+    """Clopper and Pearson's 95 % interval by scipy's own binomial test, apart from the script."""
+    ci = stats.binomtest(k, n).proportion_ci(confidence_level=0.95, method="exact")
+    return ci.low, ci.high
+
+
+def _hall_g(t: float, n: int, skew: float) -> float:
+    """Hall's (1992) cubic, forward, as `validation/hall_reader.mac` checks it."""
+    c = skew / (3.0 * np.sqrt(n))
+    return t + c * t**2 + c**2 * t**3 / 3.0 + c / 2.0
+
+
+def _mann_whitney(alarm: np.ndarray, bad: np.ndarray) -> float:
+    """The AUROC as a count over every pair of a world with the outcome and one without, a tie
+    half, apart from `scorecard.flags`."""
+    up, down = alarm[bad][:, None], alarm[~bad][None, :]
+    return float(((up > down) + 0.5 * (up == down)).sum() / (up.size * down.size))
+
+
+def test_the_gain_reading_reads_the_scores_the_record_and_the_flags_read() -> None:
+    """Each gain reading read the very `scores.jsonl` its run's record names, at the family-rungs,
+    arms and worlds the flags reading read, 19 of `margin held` and 17 of `anchored floored`; its
+    rows are the bench's `uplift` and `covered` and the stated gain over its spread, the last None
+    exactly where the plan is the status quo; and the page carries the criterion's label."""
+    for run in FLAG_RUNS:
+        held = RECORDS[run]["gain"]
+        assert held["criterion"] == "2026-10-03"
+        assert held["columns"] == GAIN_COLUMNS
+        assert held["sources"] == RECORDS[run]["flags"]["sources"]
+    flags, gains = _flag_reads(), _gain_reads()
+    assert set(gains) == set(flags)
+    for place, read in gains.items():
+        assert (read["arm"], read["worlds"], read["roots"]) == (
+            flags[place]["arm"],
+            flags[place]["worlds"],
+            flags[place]["roots"],
+        )
+        assert read["failed"] == 0
+        assert len(read["rows"]) == read["worlds"]
+        assert read["level"] == 0.9
+        for uplift, covered, z, beats, above in read["rows"]:
+            assert isinstance(uplift, float)
+            assert isinstance(covered, bool)
+            assert isinstance(beats, bool)
+            assert isinstance(above, bool)
+            if z is None:
+                assert (uplift, covered, beats, above) == (0.0, True, False, False)
+    arms = [read["arm"] for read in gains.values()]
+    assert (arms.count("margin held"), arms.count("anchored floored")) == (19, 17)
+    assert "Criterion fixed 2026-10-03, read late, no threshold tuned." in FLAT
+    assert sections(BENCHMARK).index(GAIN) == sections(BENCHMARK).index(DIAGNOSTICS) + 1
+
+
+def test_each_gain_cell_is_its_worlds_read_apart_from_the_script() -> None:
+    """Each row of the gain table, recomputed from the reading's worlds by numpy and scipy: the
+    status quo plans, the mean uplift, the covered and beating shares with scipy's exact binomial
+    interval, the mean stated chance, plan 28's word; Hall's ends are where the forward cubic
+    reaches the normal's 2.5 % points; and each AUROC is a pair count."""
+    reads, runs = _gain_reads(), {readme_record.RUNS[run].name: run for run in FLAG_RUNS}
+    table = _cells(readme_record.blocks(BENCHMARK)["gain"])
+    assert len(table) == len(reads) == 36
+    z975 = stats.norm.ppf(0.975)
+
+    def share(k: int, n: int) -> str:
+        low, high = _exact(k, n)
+        return f"{k} of {n}, {k / n:.3f} [{low:.3f}, {high:.3f}]"
+
+    for cells in table:
+        read = reads[runs[cells["Run"]], int(cells["Family"].split()[0]), int(cells["Rung"])]
+        w = _gain_columns(read)
+        n, moved = len(read["rows"]), w["moved"]
+        assert int(cells["Status quo plans"]) == int((~moved).sum())
+        uplift = w["uplift"].astype(float)
+        low, high = readme_record.hall_interval(list(uplift))
+        mean, sigma = uplift.mean(), uplift.std()
+        if sigma > 0.0:
+            skew = float(np.mean((uplift - mean) ** 3)) / sigma**3
+            for end, target in ((low, z975), (high, -z975)):
+                t = np.sqrt(n) * (mean - end) / sigma
+                assert _hall_g(t, n, skew) == pytest.approx(target, abs=1e-9)
+        stated = f"{mean:+.4f} [{low:+.4f}, {high:+.4f}]".replace("-", MINUS)
+        assert cells["Mean uplift a euro [95 % interval]"] == stated
+        covered = int(w["covered"].sum())
+        assert cells["Covered [95 % interval]"] == share(covered, n)
+        if moved.any():
+            p = stats.norm.cdf(w["z"][moved])
+            assert cells["Stated chance of beating the status quo, mean"] == f"{p.mean():.3f}"
+            beats = int(w["beats"][moved].sum())
+            assert cells["Plans that beat it [95 % interval]"] == share(beats, int(moved.sum()))
+        unbiased = low <= 0.0 <= high
+        calibrated = 0.88 <= covered / n <= 0.95
+        assert (cells["Plan 28's word"] == "passes") == (unbiased and calibrated)
+        a = read["stated_auroc"]
+        bad = w["above"][moved].astype(bool)
+        if "auroc" in a:
+            assert _mann_whitney(-w["z"][moved], bad) == pytest.approx(a["auroc"], abs=1e-12)
+            typed = f"{a['auroc']:.3f} [{a['low']:.3f}, {a['high']:.3f}]"
+            assert cells["AUROC against regret above the status quo's"] == typed
+        else:
+            assert not moved.any() or bad.all() or not bad.any()
+
+
+def test_the_gain_verdicts_the_text_states_are_the_readings() -> None:
+    """Plan 28's verdict on each arm over both runs' worlds, recomputed by numpy; the fail is in
+    the list of losses; the prose's counts and the docstring's coverage are the readings'."""
+    reads = _gain_reads()
+
+    def pooled(arm: str) -> tuple[float, int, int]:
+        rows = [row for read in reads.values() if read["arm"] == arm for row in read["rows"]]
+        return float(np.mean([r[0] for r in rows])), sum(r[1] for r in rows), len(rows)
+
+    margin, floored = pooled("margin held"), pooled("anchored floored")
+    assert (margin[1], margin[2], floored[1], floored[2]) == (5374, 6088, 3427, 5368)
+    verdict = {
+        arm: readme_record.gain_verdict(RECORDS, arm) for arm in ("margin held", "anchored floored")
+    }
+    assert verdict["margin held"].mean == pytest.approx(margin[0], rel=1e-12)
+    assert verdict["anchored floored"].mean == pytest.approx(floored[0], rel=1e-12)
+    assert verdict["margin held"].word == "passes"
+    assert verdict["anchored floored"].word == "fails on the bias and the coverage"
+    h = verdict["anchored floored"]
+    stated = f"{h.mean:+.4f} [{h.low:+.4f}, {h.high:+.4f}]".replace("-", MINUS)
+    losses = " ".join(section(BENCHMARK, "Where it loses").split())
+    assert (
+        "fails plan 28's honest-uplift rule for `anchored floored`.** Read late (criterion fixed "
+        f"2026-10-03, no threshold tuned), its 90 % gain interval holds the realised gain on "
+        f"{floored[1]} of {floored[2]} worlds ({floored[1] / floored[2]:.3f}), against the 0.88 to "
+        f"0.95 the rule asks, and its mean uplift is {stated} a euro." in losses
+    )
+    for run in FLAG_RUNS:
+        assert readme_record.gain_verdict(RECORDS, "margin held", (run,)).word != "passes"
+    assert "`margin held` passes over both runs' worlds but fails within each run" in losses
+    assert _exact(margin[1], margin[2])[0] < 0.88 < margin[1] / margin[2]
+    # anchored floored: below 0.88 on every family-rung where its plan moved but family 7 at k = 1
+    moved = {
+        place: read["rows"]
+        for place, read in reads.items()
+        if read["arm"] == "anchored floored" and any(r[2] is not None for r in read["rows"])
+    }
+    assert [p for p, rows in moved.items() if np.mean([r[1] for r in rows]) >= 0.88] == [
+        ("m4", 7, 1)
+    ]
+    assert sum(r[1] for r in moved["m5", 15, 4]) == 1
+    assert len(moved["m5", 15, 4]) == 240
+    aurocs = [read["stated_auroc"] for read in reads.values() if "auroc" in read["stated_auroc"]]
+    above = sum(1 for a in aurocs if a["low"] > 0.5)
+    assert f"Its AUROC's interval lies above 0.5 on {above} of the {len(aurocs)}" in FLAT
+    assert (above, len(aurocs)) == (32, 33)
+    said = " ".join(str(decisions.MarginPlan.__doc__).split())
+    assert readme_record.interval_coverage(RECORDS) in said
+
+
+def test_the_terciles_the_text_states_are_the_readings() -> None:
+    """`anchored floored`'s stated chance is above the share of its plans that beat the status
+    quo in every tercile, the whole interval below it; `margin held`'s a little below it."""
+    table = _cells(readme_record.blocks(BENCHMARK)["gain-reliability"])
+    assert [c["Tercile"] for c in table] == ["1", "2", "3"] * 2
+    for cells in table:
+        stated = float(cells["Stated chance, mean"])
+        found = re.fullmatch(
+            r"\d+ of \d+, (\d\.\d{3}) \[(\d\.\d{3}), (\d\.\d{3})\]",
+            cells["Plans that beat the status quo [95 % interval]"],
+        )
+        assert found is not None
+        share, high = float(found[1]), float(found[3])
+        if cells["Arm"] == "`anchored floored`":
+            assert high < stated
+        else:
+            assert stated < share < stated + 0.06
+    assert "Its stated chance is too high in every tercile." in FLAT
+    assert "Its stated chance is a little below the realised share in every tercile." in FLAT
+
+
+@pytest.mark.skipif(shutil.which("maxima") is None, reason="maxima is not on PATH")
+def test_the_clopper_pearson_ends_are_maxima_s() -> None:
+    """The script's Clopper-Pearson ends, scipy's beta quantiles, are the roots Maxima finds by
+    bisection on the exact binomial tails (`validation/clopper_pearson.mac`)."""
+    script = ROOT / "validation" / "clopper_pearson.mac"
+    out = subprocess.run(
+        ["maxima", "--very-quiet", "-b", str(script)],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
+    ).stdout
+    assert "Lisp error" not in out
+    assert "(FAIL)" not in out
+    assert [f"STEP {k} (PASS)" in out for k in range(1, 4)] == [True] * 3
+    found = re.findall(r"^MAXIMA_CP (\d+) (\d+) (\S+) (\S+) ?$", out, flags=re.MULTILINE)
+    assert len(found) == 3
+    for k, n, low, high in found:
+        ends = [float(v.replace("b", "e")) for v in (low, high)]
+        assert readme_record.clopper_pearson(int(k), int(n)) == pytest.approx(ends, rel=1e-9)
 
 
 def test_every_public_planner_of_the_scored_rules_names_its_arm() -> None:
