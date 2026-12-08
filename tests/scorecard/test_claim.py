@@ -900,6 +900,44 @@ def test_a_comparison_reads_its_complete_cases_and_the_fallback_beside_them():
     )
 
 
+def _twins(records):
+    """`records` with each world of the second law drawn from the first law's seed at its place,
+    as family 17's twins read one block of seeds."""
+    return [
+        dataclasses.replace(r, seed=221_000 + r.index) if r.environment == LAWS[1] else r
+        for r in records
+    ]
+
+
+def test_the_worlds_one_seed_draws_are_one_case_at_their_mean():
+    """Twins drawn from one seed are not independent: each seed is one case, each arm at its mean
+    regret over the seed's worlds, a seed whose one twin failed a case of the other alone. The
+    failures still count worlds; worlds of seeds of their own read as before."""
+    differences = _differences(dict.fromkeys(RIVALS, -0.1), dict.fromkeys(RIVALS, 0.1))
+    records = _failing(
+        _twins(_records(differences)), "orbit", lambda r: (r.environment, r.index) == (LAWS[1], 5)
+    )
+    by = {c.rival: c for c in compare(records, SCORED)}
+    orbit = by["orbit"]
+    d = differences["orbit"]
+    mean, interval = _paired_t([d[i] if i == 5 else (d[i] + d[20 + i]) / 2 for i in range(20)])
+    assert (orbit.pairs, orbit.shared, orbit.failures) == (20, 19, 1)
+    assert orbit.mean == pytest.approx(mean, rel=0.0, abs=1e-12)
+    assert orbit.interval == pytest.approx(interval, rel=0.0, abs=1e-12)
+    # the failed plan scored as the status quo, 1.5, against the default's 1
+    mean, interval = _paired_t([(d[i] + (-0.5 if i == 5 else d[20 + i])) / 2 for i in range(20)])
+    assert orbit.fallback_mean == pytest.approx(mean, rel=0.0, abs=1e-12)
+    assert orbit.fallback_interval == pytest.approx(interval, rel=0.0, abs=1e-12)
+    assert by["meridian"].shared == by["meridian"].pairs == 20
+    printed = "\n".join(claim.lines(list(by.values()), 0.05))
+    assert "20 complete cases, the rival failed 1, the default 0" in printed
+    assert printed.count("; 20 cases each a seed's worlds at their mean") == 3
+    assert "; 19 cases each a seed's worlds at their mean" in printed
+    apart = {c.rival: c for c in compare(_records(differences), SCORED)}
+    assert all(c.shared == 0 and c.pairs == 40 for c in apart.values())
+    assert "a seed's worlds" not in "\n".join(claim.lines(list(apart.values()), 0.05))
+
+
 def test_an_environment_where_the_rival_fails_on_most_worlds_is_not_compared():
     differences = _differences(dict.fromkeys(RIVALS, -0.1), dict.fromkeys(RIVALS, 0.1))
     records = _failing(

@@ -276,8 +276,8 @@ VERDICT = re.compile(
     r"(?: \(level (?P<level>[^;)]+))?"
 )
 HOLM = re.compile(
-    r"^losses by Holm's step-down at familywise (?P<familywise>[\d.]+) over (?P<over>\d+) "
-    r"comparisons: (?P<losses>.*)$"
+    r"^losses by Holm's step-down at familywise (?P<familywise>[\d.]+) over (?:the )?"
+    r"(?P<over>\d+) (?:claimed )?comparisons(?:, the \d+ not claimed left out)?: (?P<losses>.*)$"
 )
 SECONDARY = re.compile(
     r"^  (?P<name>every stage of every fit past the bounds at the status quo"

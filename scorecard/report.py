@@ -133,8 +133,9 @@ def _static(flags: Mapping[str, Any], settings: Mapping[str, Any]) -> list[Fit]:
 
 
 def _beyond(fits: Sequence[Fit]) -> bool:
-    return any(
-        rhat is None or diverged is None or rhat > RHAT or diverged > DIVERGED * draws
+    # read as within each bound, so that a NaN, which no comparison holds for, is past it
+    return not all(
+        rhat is not None and diverged is not None and rhat <= RHAT and diverged <= DIVERGED * draws
         for rhat, diverged, draws in fits
     )
 

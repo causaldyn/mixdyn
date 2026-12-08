@@ -13,13 +13,22 @@ import pytest
 
 pytest.importorskip("causaldyn_bench")
 
-from causaldyn_bench.scorecard.gate import holm
+from causaldyn_bench.scorecard.gate import Gate, holm
 from scipy.stats import t as student
 from test_claim import DEFAULT, RIVALS, SCORED, _differences, _records
 from test_claim_roots import _m2, _read
 
 from scorecard import report
-from scorecard.claim import ALPHA, Comparison, compare, lines, losses, verdict_lines, verdicts
+from scorecard.claim import (
+    ALPHA,
+    Comparison,
+    compare,
+    hall_interval,
+    lines,
+    losses,
+    verdict_lines,
+    verdicts,
+)
 from scorecard.layout import Layout
 
 BY_RUNG = dataclasses.replace(SCORED, reader="hall", per_rung=True, order=((1, 0),))
@@ -142,6 +151,37 @@ def test_by_rung_the_printed_word_is_hall_s_where_hall_s_reader_reads_the_look()
         assert c.within == (c.within_level <= ALPHA)
 
 
+def test_by_rung_the_printed_interval_is_hall_s_and_each_word_is_where_its_ends_lie():
+    """By rung, Hall's reader prints the interval it inverts, the fallback's too: the comparison
+    is within the margin where its upper end lies below it, `beats` where it lies below 0 and
+    `loses to` where its lower end lies above 0. M2's line keeps Student's word and interval."""
+    records = _skewed()
+    by_rung = compare(records, BY_RUNG)
+    m2 = {c.rival: c for c in compare(records, dataclasses.replace(SCORED, reader="hall"))}
+    printed = lines(by_rung, 0.05, order=BY_RUNG.order)
+    for c in by_rung:
+        x = np.array([r.arms[DEFAULT].regret - r.arms[c.rival].regret for r in records])
+        (boundary,) = Gate((x.size,), reader="hall").bounds
+        assert c.printed == "hall"
+        assert c.interval == pytest.approx(hall_interval(x, boundary), rel=1e-12, abs=0.0)
+        assert c.fallback_interval == c.interval  # no plan failed
+        assert c.interval is not None
+        low, high = c.interval
+        assert c.within is (high < 0.05)
+        assert (c.reading == "beats") is (high < 0.0)
+        assert (c.reading == "loses to") is (low > 0.0)
+        assert m2[c.rival].printed == "student"
+        assert m2[c.rival].interval == pytest.approx(_student(x), rel=1e-12, abs=0.0)
+    assert sum(line.endswith("; by Hall's reader") for line in printed) == len(RIVALS)
+    assert "the interval Student's" not in "\n".join(printed)
+    assert "the interval Student's" in "\n".join(lines(list(m2.values()), 0.05))
+
+
+def _student(x):
+    half = float(student.ppf(0.975, x.size - 1)) * x.std(ddof=1) / math.sqrt(x.size)
+    return (x.mean() - half, x.mean() + half)
+
+
 def test_a_comparison_predicted_to_fail_is_printed_and_leaves_its_verdict():
     d = dataclasses.replace(BY_RUNG, predicted=((0, "meridian"),))
     by = {c.rival: c for c in compare(_skewed(), d)}
@@ -209,7 +249,8 @@ def _two_rungs():
 def test_an_exploratory_rung_is_read_printed_and_left_out_of_the_claim_holm_and_headline():
     """Rung 0 declared exploratory is read and printed as exploratory, never "predicted to fail",
     and leaves the verdicts, Holm's list and the headline. Declared by naming every rival predicted
-    to fail, as M4's roots kept their rungs past the cap out, it would enter Holm's list."""
+    to fail, as M4's roots kept their rungs past the cap out, it leaves Holm's list too, and the
+    list names how many it left out: its loss to Orbit is printed on its own line, unadjusted."""
     d = dataclasses.replace(TWO_RUNGS, exploratory_rungs=(0,))
     comparisons = compare(_two_rungs(), d)
     assert {c.k for c in comparisons if c.exploratory} == {0}
@@ -228,7 +269,14 @@ def test_an_exploratory_rung_is_read_printed_and_left_out_of_the_claim_holm_and_
     predicted = dataclasses.replace(TWO_RUNGS, predicted=EVERY_RIVAL)
     as_predicted = compare(_two_rungs(), predicted)
     assert not any(c.exploratory for c in as_predicted)
-    assert (1, 0, "orbit") in losses(as_predicted)
+    (orbit,) = (c for c in as_predicted if c.key == (1, 0, "orbit"))
+    assert orbit.reading == "loses to"
+    assert orbit.level <= ALPHA / len(as_predicted)
+    assert losses(as_predicted) == frozenset()
+    assert holm({c.key: c.level for c in as_predicted}) == {(1, 0, "orbit")}
+    assert "\n".join(lines(as_predicted, 0.05, order=predicted.order)).endswith(
+        "over the 4 claimed comparisons, the 4 not claimed left out: none"
+    )
     assert "not claimed, predicted to fail" in "\n".join(
         verdict_lines(as_predicted, 0.05, predicted.order)
     )

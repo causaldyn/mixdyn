@@ -3,6 +3,7 @@ for the engine's arms and each tool's record, and the second reading, with each 
 status quo's regret."""
 
 import dataclasses
+import math
 
 import pytest
 
@@ -47,16 +48,22 @@ def _tool(rhat=1.005, divergences=3, *, meridian=False):
         (_static(hill=1.0, tanh_max_rhat=1.5), False),
         (_static(hill=0.002, hill_max_rhat=1.5), True),  # round(0.8) is 1 reading
         (_static(tanh_max_rhat=None), True),
+        # a flag that is not a number is past: its chains cannot be read as converged
+        (_static(tanh_max_rhat=math.nan), True),
+        (_static(hill_divergences=math.nan), True),
         (_tool(), False),
         (_tool(divergences=27), False),
         (_tool(divergences=28), True),
         (_tool(rhat=1.02), True),
         (_tool(rhat=None), True),
+        (_tool(rhat=math.nan), True),
+        (_tool(divergences=math.nan), True),
         (_tool(divergences=67, meridian=True), False),  # 27 in 4 000 of 10 000 draws is 67.5
         (_tool(divergences=68, meridian=True), True),
         ({"error": None, "flags": {"fitted not mixed": 0, "kept": 40}, "settings": {}}, False),
         ({"error": None, "flags": {"fitted not mixed": 2, "kept": 40}, "settings": {}}, True),
         ({"error": None, "flags": {"fitted not mixed": None}, "settings": {}}, True),
+        ({"error": None, "flags": {"fitted not mixed": math.nan}, "settings": {}}, True),
         ({"error": None, "flags": {"elbo": -32.5, "elbo_drift": -0.01}, "settings": {}}, None),
         ({"error": None, "flags": {"odd": None}, "settings": {}}, None),
         ({"error": None}, None),  # a built-in arm

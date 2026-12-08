@@ -1,7 +1,8 @@
 # 0100. A rung past the cap is exploratory, not predicted to fail
 
 Status: accepted, 2026-11-23; adds `Declaration.exploratory_rungs`; a declaration that does not set
-it is written and read as before.
+it is written and read as before; amended 2026-12-08 by ADR 0104: a comparison predicted to fail
+leaves Holm's list, which names how many it left out.
 
 ## Context
 

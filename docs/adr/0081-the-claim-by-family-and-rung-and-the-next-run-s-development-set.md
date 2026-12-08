@@ -3,7 +3,8 @@
 Status: accepted, 2026-11-16; amends ADR 0040 and ADR 0080: a run may declare its claim read by
 family and rung, one intersection-union test a rung, the verdicts tested at 0.025 in a fixed
 sequence the run declares, its comparisons predicted to fail read and left out, Hall's word printed
-where Hall's reader reads the look; a run that does not declare it reads as before, line for line
+where Hall's reader reads the look; a run that does not declare it reads as before, line for line;
+amended 2026-12-08 by ADR 0104: by rung, Hall's reader prints the interval it inverts beside its word.
 Accepted 2026-12-05: shipped in the public release 0.3.0 (2026-11-25).
 
 ## Context

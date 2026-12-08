@@ -22,6 +22,11 @@
              each is log-normal, sigma_log = 1/4, less its mean, read at the true tie: Hall's size
              within 2 Monte Carlo SEs of 0.025 one-sided, Student's t on 519 degrees of freedom
              more than 4 off
+     STEP 6  the interval the reader inverts, at STEP 4's samples to 40 digits: its lower end
+             mean - sigma ginv_c(z) / sqrt(n), c of the differences' skewness, where the losses'
+             g reaches z, and its upper end mean + sigma ginv_(-c)(z) / sqrt(n), where the
+             claim's g of that end less the differences does; the comparison within the margin
+             exactly where the upper end lies below it
 
    Hall's level is right to order n^(-1/2), not exactly: on these differences its excess over
    0.025 is about one Monte Carlo SE at n = 520 (+1.0 SE on average over 16 seeds of the same
@@ -139,3 +144,22 @@ se : sqrt(alpha * (1 - alpha) / draws)$
 print("STEP 5  Hall's size", hall_size, "(", (hall_size - alpha) / se, "SEs ); Student's",
       student_size, "(", (student_size - alpha) / se, "SEs ); SE", se)$
 print("STEP 5", verdict(abs(hall_size - alpha) <= 2 * se and abs(student_size - alpha) > 4 * se))$
+
+/* ===== STEP 6: the interval the reader inverts ===== */
+z : bf_find_root(erf(x / sqrt(2)) - 19/20, x, 1.9b0, 2.0b0)$
+step6 : true$
+for k : 1 thru length(samples) do block([margin : samples[k][1], d : samples[k][2], n, m, sig,
+                                         gam, lower, upper],
+  n : length(d),
+  m : mean_of(d),
+  sig : sqrt(central(d, 2)),
+  gam : central(d, 3) / sig^3,
+  lower : bfloat(m - sig / sqrt(n) * ginv(z, c_of(gam, n))),
+  upper : bfloat(m + sig / sqrt(n) * ginv(z, c_of(-gam, n))),
+  print("STEP 6  sample", k, ": the interval [", lower, ",", upper, "]"),
+  /* each end is where its reading turns, and the claim's reading is the upper end's */
+  step6 : step6 and abs(bfloat(hall_of(map(lambda([v], v - lower), d))) - z) < 1b-30
+                and abs(bfloat(hall_of(map(lambda([v], upper - v), d))) - z) < 1b-30
+                and lower < m and m < upper
+                and is(bfloat(hall_of(map(lambda([v], margin - v), d))) >= z) = is(upper <= margin))$
+print("STEP 6", verdict(step6))$
