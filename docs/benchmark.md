@@ -306,6 +306,11 @@ only ("not read").
   read, and M5's reading prints its headline as holding over its own five verdicts only.
 - **Not covered by fresh worlds since M3.** The geo verdicts rest on M3's run, which neither later
   run repeated ("What the runs did not cover", below).
+- **The claim planners' stated gain fails plan 28's honest-uplift rule for `anchored floored`.**
+  Read late (criterion fixed 2026-10-03, no threshold tuned), its 90 % gain interval holds the
+  realised gain on 3427 of 5368 worlds (0.638), against the 0.88 to 0.95 the rule asks, and its
+  mean uplift is +0.0103 [+0.0023, +0.0181] a euro. `margin held` passes over both runs' worlds
+  but fails within each run ("Stated gain against realised gain (read late)", below).
 
 ## What the diagnostics tell (post hoc)
 
@@ -465,6 +470,120 @@ holds 0 on 25; its correlation runs from −0.274 (M4 family 17, k = 4) to +0.69
   goes with a worse plan at both rungs.
 - **The ridge arm reads no lift test**, so at the tested rung it plans as at k = 0: its rows there
   repeat its k = 0 correlation on the same worlds.
+
+## Stated gain against realised gain (read late)
+
+**Criterion fixed 2026-10-03, read late, no threshold tuned.** Each claim arm states the gain its
+plan adds over the status quo and a central 90 % normal interval for it (`MarginPlan.gain` and
+`MarginPlan.interval`). Plan 28 fixed the honest-uplift criterion before M2 ran: the mean of the
+stated gain less the realised gain, per euro of the budget (the *uplift*), has an interval that
+holds 0, and the 90 % interval holds the realised gain on 0.88 to 0.95 of worlds. Nobody read it
+on M4's and M5's records until after their verdicts; it is read here on those records as they
+stand, and it changes no verdict of the claim.
+
+- **What is read.** Each world's `uplift` and `covered` are the bench's own scores of the arm's
+  record (`causaldyn_bench.scorecard.scoring`). The mean uplift's 95 % interval is Hall's (1992)
+  skew-corrected one, the inverse of the claim's reader. Each share's 95 % interval is Clopper and
+  Pearson's. A plan that is the status quo states a gain and an interval of 0, and its realised
+  gain is 0, so it is covered by construction; those worlds are counted, and the coverage is
+  also shown over the worlds where the plan moved.
+- **The stated chance.** The stated chance that the plan beats the status quo is Φ(gain / sd), the
+  sd the one its 90 % normal interval implies. It is read against the share of plans whose
+  realised gain is above 0, in terciles of the stated chance, and, as a classifier, by its AUROC
+  against a plan's regret above the status quo's (`scorecard.flags`, the same bootstrap as the
+  flags above): above 0.5, a lower stated chance goes with a worse plan.
+- **The words.** The rule is read on each family-rung, on each run's worlds and on both runs'
+  worlds together, the last the arm's verdict. A family-rung *passes* where the mean uplift's
+  interval holds 0 and the covered share is 0.88 to 0.95; otherwise it *fails* on the bias, the
+  coverage or both. On family 17 (twins) both claim arms play the status quo on every world:
+  every world is covered, a share of 1, above the band by construction, so the word there says
+  nothing about the interval, and the AUROC is not read.
+
+<!-- record:gain -->
+| Run | Family | Rung | Arm | Worlds | Status quo plans | Mean uplift a euro [95 % interval] | Covered [95 % interval] | Stated chance of beating the status quo, mean | Plans that beat it [95 % interval] | AUROC against regret above the status quo's | Plan 28's word |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| M4 | 0 Track M v2 | 0 | `margin held` | 310 | 0 | +0.0128 [−0.0068, +0.0348] | 294 of 310, 0.948 [0.918, 0.970] | 0.715 | 244 of 310, 0.787 [0.737, 0.831] | 0.693 [0.627, 0.755] | passes |
+| M4 | 1 Drift | 0 | `margin held` | 522 | 0 | −0.0116 [−0.0376, +0.0137] | 435 of 522, 0.833 [0.799, 0.864] | 0.688 | 371 of 522, 0.711 [0.670, 0.749] | 0.652 [0.601, 0.702] | fails on the coverage |
+| M4 | 2 Spend confounded with demand | 0 | `margin held` | 270 | 0 | +0.0385 [+0.0179, +0.0611] | 254 of 270, 0.941 [0.906, 0.966] | 0.679 | 194 of 270, 0.719 [0.661, 0.771] | 0.593 [0.519, 0.666] | fails on the bias |
+| M4 | 3 Collinear channels | 0 | `margin held` | 270 | 0 | +0.0595 [+0.0410, +0.0807] | 263 of 270, 0.974 [0.947, 0.990] | 0.654 | 173 of 270, 0.641 [0.580, 0.698] | 0.703 [0.640, 0.765] | fails on the bias and the coverage |
+| M4 | 4 S-curves | 0 | `margin held` | 522 | 0 | −0.0823 [−0.1100, −0.0555] | 398 of 522, 0.762 [0.724, 0.798] | 0.689 | 419 of 522, 0.803 [0.766, 0.836] | 0.635 [0.575, 0.692] | fails on the bias and the coverage |
+| M4 | 5 Budget follows performance | 0 | `margin held` | 240 | 0 | +0.0500 [+0.0269, +0.0755] | 227 of 240, 0.946 [0.909, 0.971] | 0.677 | 171 of 240, 0.713 [0.651, 0.769] | 0.699 [0.631, 0.764] | fails on the bias |
+| M4 | 6 Truth outside the observed range | 0 | `margin held` | 240 | 0 | +0.0407 [+0.0180, +0.0672] | 234 of 240, 0.975 [0.946, 0.991] | 0.671 | 171 of 240, 0.713 [0.651, 0.769] | 0.684 [0.611, 0.753] | fails on the bias and the coverage |
+| M4 | 7 Short series | 0 | `margin held` | 252 | 1 | +0.1556 [+0.1028, +0.3374] | 247 of 252, 0.980 [0.954, 0.994] | 0.656 | 158 of 251, 0.629 [0.566, 0.689] | 0.645 [0.576, 0.715] | fails on the bias and the coverage |
+| M4 | 12 Meridian's home ground | 0 | `margin held` | 460 | 16 | +0.0385 [+0.0200, +0.0556] | 382 of 460, 0.830 [0.793, 0.864] | 0.630 | 232 of 444, 0.523 [0.475, 0.570] | 0.614 [0.563, 0.661] | fails on the bias and the coverage |
+| M4 | 13 PyMC-Marketing's home ground | 0 | `margin held` | 520 | 0 | +0.0830 [+0.0669, +0.1008] | 486 of 520, 0.935 [0.910, 0.954] | 0.718 | 361 of 520, 0.694 [0.653, 0.734] | 0.725 [0.682, 0.770] | fails on the bias |
+| M4 | 14 Robyn's home ground | 0 | `margin held` | 520 | 0 | −0.1987 [−0.2353, −0.1642] | 429 of 520, 0.825 [0.790, 0.857] | 0.691 | 415 of 520, 0.798 [0.761, 0.832] | 0.752 [0.707, 0.796] | fails on the bias and the coverage |
+| M4 | 17 Twins | 0 | `margin held` | 240 | 240 | +0.0000 [+0.0000, +0.0000] | 240 of 240, 1.000 [0.985, 1.000] | no plan moved | no world | not read: no plan moved | fails on the coverage |
+| M4 | 18 Long term | 0 | `margin held` | 240 | 0 | +0.0359 [+0.0142, +0.0589] | 234 of 240, 0.975 [0.946, 0.991] | 0.679 | 178 of 240, 0.742 [0.681, 0.796] | 0.699 [0.630, 0.765] | fails on the bias and the coverage |
+| M4 | 19 Flat | 0 | `margin held` | 282 | 0 | +0.0232 [+0.0085, +0.0395] | 269 of 282, 0.954 [0.922, 0.975] | 0.640 | 181 of 282, 0.642 [0.583, 0.698] | 0.678 [0.613, 0.742] | fails on the bias and the coverage |
+| M4 | 20 Promotions | 0 | `margin held` | 240 | 0 | +0.1983 [+0.1420, +0.2845] | 228 of 240, 0.950 [0.914, 0.974] | 0.675 | 161 of 240, 0.671 [0.607, 0.730] | 0.640 [0.569, 0.709] | fails on the bias |
+| M5 | 1 Drift | 0 | `margin held` | 240 | 0 | −0.0013 [−0.0392, +0.0348] | 198 of 240, 0.825 [0.771, 0.871] | 0.677 | 167 of 240, 0.696 [0.633, 0.753] | 0.713 [0.637, 0.779] | fails on the coverage |
+| M5 | 6 Truth outside the observed range | 0 | `margin held` | 240 | 0 | +0.0416 [+0.0153, +0.0682] | 226 of 240, 0.942 [0.904, 0.968] | 0.667 | 161 of 240, 0.671 [0.607, 0.730] | 0.603 [0.528, 0.675] | fails on the bias |
+| M5 | 14 Robyn's home ground | 0 | `margin held` | 240 | 0 | −0.1629 [−0.2130, −0.1156] | 203 of 240, 0.846 [0.794, 0.889] | 0.684 | 186 of 240, 0.775 [0.717, 0.826] | 0.742 [0.674, 0.805] | fails on the bias and the coverage |
+| M5 | 15 siMMMulator | 0 | `margin held` | 240 | 0 | −0.0149 [−0.0179, −0.0117] | 127 of 240, 0.529 [0.464, 0.594] | 0.615 | 209 of 240, 0.871 [0.822, 0.911] | 0.638 [0.514, 0.749] | fails on the bias and the coverage |
+| M4 | 0 Track M v2 | 4 | `anchored floored` | 310 | 0 | +0.0369 [+0.0242, +0.0502] | 258 of 310, 0.832 [0.786, 0.872] | 0.943 | 291 of 310, 0.939 [0.906, 0.963] | 0.923 [0.878, 0.959] | fails on the bias and the coverage |
+| M4 | 1 Drift | 4 | `anchored floored` | 522 | 0 | −0.0357 [−0.0596, −0.0121] | 283 of 522, 0.542 [0.498, 0.585] | 0.908 | 432 of 522, 0.828 [0.792, 0.859] | 0.745 [0.688, 0.801] | fails on the bias and the coverage |
+| M4 | 2 Spend confounded with demand | 4 | `anchored floored` | 270 | 0 | +0.0249 [+0.0092, +0.0409] | 226 of 270, 0.837 [0.787, 0.879] | 0.883 | 234 of 270, 0.867 [0.820, 0.905] | 0.773 [0.698, 0.842] | fails on the bias and the coverage |
+| M4 | 3 Collinear channels | 4 | `anchored floored` | 270 | 0 | +0.0239 [+0.0109, +0.0371] | 229 of 270, 0.848 [0.800, 0.889] | 0.889 | 233 of 270, 0.863 [0.816, 0.902] | 0.842 [0.762, 0.912] | fails on the bias and the coverage |
+| M4 | 4 S-curves | 4 | `anchored floored` | 522 | 0 | −0.1312 [−0.1635, −0.1010] | 199 of 522, 0.381 [0.339, 0.424] | 0.920 | 462 of 522, 0.885 [0.855, 0.911] | 0.787 [0.728, 0.845] | fails on the bias and the coverage |
+| M4 | 5 Budget follows performance | 4 | `anchored floored` | 240 | 0 | +0.0183 [+0.0034, +0.0346] | 200 of 240, 0.833 [0.780, 0.878] | 0.899 | 210 of 240, 0.875 [0.826, 0.914] | 0.816 [0.735, 0.891] | fails on the bias and the coverage |
+| M4 | 6 Truth outside the observed range | 4 | `anchored floored` | 240 | 0 | +0.1221 [+0.0996, +0.1466] | 170 of 240, 0.708 [0.646, 0.765] | 0.876 | 176 of 240, 0.733 [0.673, 0.788] | 0.718 [0.640, 0.788] | fails on the bias and the coverage |
+| M4 | 7 Short series | 1 | `anchored floored` | 84 | 0 | +0.0930 [+0.0485, +0.1420] | 74 of 84, 0.881 [0.792, 0.941] | 0.760 | 60 of 84, 0.714 [0.605, 0.808] | 0.533 [0.403, 0.655] | fails on the bias |
+| M4 | 7 Short series | 2 | `anchored floored` | 168 | 0 | +0.0327 [+0.0127, +0.0535] | 143 of 168, 0.851 [0.788, 0.901] | 0.855 | 143 of 168, 0.851 [0.788, 0.901] | 0.763 [0.678, 0.844] | fails on the bias and the coverage |
+| M4 | 12 Meridian's home ground | 4 | `anchored floored` | 460 | 0 | +0.1280 [+0.1034, +0.1579] | 292 of 460, 0.635 [0.589, 0.679] | 0.832 | 339 of 460, 0.737 [0.694, 0.777] | 0.723 [0.673, 0.772] | fails on the bias and the coverage |
+| M4 | 13 PyMC-Marketing's home ground | 4 | `anchored floored` | 520 | 0 | +0.0985 [+0.0787, +0.1204] | 322 of 520, 0.619 [0.576, 0.661] | 0.877 | 349 of 520, 0.671 [0.629, 0.711] | 0.677 [0.629, 0.725] | fails on the bias and the coverage |
+| M4 | 14 Robyn's home ground | 4 | `anchored floored` | 520 | 0 | −0.0631 [−0.1220, −0.0090] | 146 of 520, 0.281 [0.243, 0.322] | 0.906 | 334 of 520, 0.642 [0.599, 0.684] | 0.629 [0.582, 0.675] | fails on the bias and the coverage |
+| M4 | 17 Twins | 4 | `anchored floored` | 240 | 240 | +0.0000 [+0.0000, +0.0000] | 240 of 240, 1.000 [0.985, 1.000] | no plan moved | no world | not read: no plan moved | fails on the coverage |
+| M4 | 18 Long term | 4 | `anchored floored` | 240 | 0 | +0.0012 [−0.0143, +0.0164] | 197 of 240, 0.821 [0.766, 0.867] | 0.886 | 215 of 240, 0.896 [0.850, 0.931] | 0.830 [0.765, 0.890] | fails on the coverage |
+| M4 | 19 Flat | 4 | `anchored floored` | 282 | 0 | −0.0076 [−0.0197, +0.0045] | 242 of 282, 0.858 [0.812, 0.897] | 0.847 | 251 of 282, 0.890 [0.848, 0.924] | 0.783 [0.709, 0.848] | fails on the coverage |
+| M4 | 20 Promotions | 4 | `anchored floored` | 240 | 0 | +0.0071 [−0.0054, +0.0197] | 205 of 240, 0.854 [0.803, 0.896] | 0.909 | 222 of 240, 0.925 [0.884, 0.955] | 0.938 [0.881, 0.979] | fails on the coverage |
+| M5 | 15 siMMMulator | 4 | `anchored floored` | 240 | 0 | −0.0253 [−0.0271, −0.0238] | 1 of 240, 0.004 [0.000, 0.023] | 1.000 | 240 of 240, 1.000 [0.985, 1.000] | not read: one outcome | fails on the bias and the coverage |
+
+`margin held`: plan 28's rule passes on 1 of 19 family-rungs; the stated gain's AUROC is read on 18,
+its interval above 0.5 on 18. `anchored floored`: plan 28's rule passes on 0 of 17 family-rungs; the
+stated gain's AUROC is read on 15, its interval above 0.5 on 14.
+<!-- /record:gain -->
+
+<!-- record:gain-verdict -->
+| Arm | Run | Family-rungs | Worlds | Status quo plans | Mean uplift a euro [95 % interval] | Covered [95 % interval] | Covered where the plan moved [95 % interval] | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| `margin held` | M4 | 15 | 5128 | 257 | +0.0122 [+0.0042, +0.0208] | 4620 of 5128, 0.901 [0.892, 0.909] | 4363 of 4871, 0.896 [0.887, 0.904] | fails on the bias |
+| `margin held` | M5 | 4 | 960 | 0 | −0.0344 [−0.0522, −0.0174] | 754 of 960, 0.785 [0.758, 0.811] | 754 of 960, 0.785 [0.758, 0.811] | fails on the bias and the coverage |
+| `margin held` | M4 and M5 | 19 | 6088 | 257 | +0.0049 [−0.0025, +0.0126] | 5374 of 6088, 0.883 [0.874, 0.891] | 5117 of 5831, 0.878 [0.869, 0.886] | passes |
+| `anchored floored` | M4 | 16 | 5128 | 240 | +0.0120 [+0.0036, +0.0202] | 3426 of 5128, 0.668 [0.655, 0.681] | 3186 of 4888, 0.652 [0.638, 0.665] | fails on the bias and the coverage |
+| `anchored floored` | M5 | 1 | 240 | 0 | −0.0253 [−0.0271, −0.0238] | 1 of 240, 0.004 [0.000, 0.023] | 1 of 240, 0.004 [0.000, 0.023] | fails on the bias and the coverage |
+| `anchored floored` | M4 and M5 | 17 | 5368 | 240 | +0.0103 [+0.0023, +0.0181] | 3427 of 5368, 0.638 [0.625, 0.651] | 3187 of 5128, 0.621 [0.608, 0.635] | fails on the bias and the coverage |
+
+`margin held` passes over both runs' worlds; run by run, M4 fails on the bias and M5 fails on the
+bias and the coverage; family-rung by family-rung, it passes on 1 of 19. `anchored floored` fails on
+the bias and the coverage over both runs' worlds; run by run, M4 fails on the bias and the coverage
+and M5 fails on the bias and the coverage; family-rung by family-rung, it passes on 0 of 17.
+<!-- /record:gain-verdict -->
+
+<!-- record:gain-reliability -->
+| Arm | Tercile | Worlds | Stated chance, range | Stated chance, mean | Plans that beat the status quo [95 % interval] |
+|---|---|---|---|---|---|
+| `margin held` | 1 | 1944 | 0.501–0.600 | 0.555 | 1118 of 1944, 0.575 [0.553, 0.597] |
+| `margin held` | 2 | 1944 | 0.600–0.708 | 0.649 | 1361 of 1944, 0.700 [0.679, 0.720] |
+| `margin held` | 3 | 1943 | 0.708–1.000 | 0.823 | 1673 of 1943, 0.861 [0.845, 0.876] |
+| `anchored floored` | 1 | 1710 | 0.509–0.866 | 0.733 | 1130 of 1710, 0.661 [0.638, 0.683] |
+| `anchored floored` | 2 | 1709 | 0.867–0.994 | 0.946 | 1447 of 1709, 0.847 [0.829, 0.863] |
+| `anchored floored` | 3 | 1709 | 0.994–1.000 | 0.999 | 1614 of 1709, 0.944 [0.932, 0.955] |
+<!-- /record:gain-reliability -->
+
+- **`anchored floored` fails.** Its 90 % interval is too narrow: it holds the realised gain on
+  fewer than 0.88 of worlds on every family-rung where its plan moved but family 7 at k = 1, and
+  on one world in 240 on M5's family 15. Its mean uplift is above 0 over both runs, so it
+  overstates the gain. Its stated chance is too high in every tercile.
+- **`margin held` passes over both runs' worlds, and only there.** Its covered share is just
+  inside the band, its interval's lower end below 0.88. Within each run it fails, and it passes
+  on one family-rung alone: its bias has either sign by family, and the signs cancel in the pool.
+  Its stated chance is a little below the realised share in every tercile.
+- **The stated chance tells worse plans apart.** Its AUROC's interval lies above 0.5 on 32 of the
+  33 family-rungs where it is read: a lower stated chance goes with a plan whose regret is above
+  the status quo's. This too was read late, and no flag was chosen by it.
+- **Not recalibrated.** A wider interval fitted to these records would be a new rule, read on the
+  worlds it was fitted to. `MarginPlan`'s docstring states the coverage measured here.
 
 ## M4's deviations
 

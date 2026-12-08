@@ -46,7 +46,12 @@ What each block reads:
 - **flags**, **fit-regret**: M4's and M5's flags readings, post hoc, which
   `scripts/flags_record.py` writes beside their records (`evidence/results/m4_flags.json` and
   `m5_flags.json`): each claim arm's flags against a regret above the status quo's, with the
-  rule's word on each, and every in-sample R² against regret, family by rung.
+  rule's word on each, and every in-sample R² against regret, family by rung;
+- **gain**, **gain-verdict**, **gain-reliability**: M4's and M5's claim arms' stated gain against
+  the gain their plans realised, read late by plan 28's honest-uplift criterion, which
+  `scripts/gain_record.py` writes world by world (`evidence/results/m4_gain.json` and
+  `m5_gain.json`): by family and rung, then each arm's verdict, then the stated chance of beating
+  the status quo against the share of plans that did, in terciles.
 """
 
 from __future__ import annotations
@@ -54,6 +59,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import re
 import statistics
 import sys
@@ -63,6 +69,7 @@ from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+from statistics import NormalDist
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -185,8 +192,9 @@ SETTINGS: dict[str, tuple[Setting, ...]] = {
 @dataclass(frozen=True, slots=True)
 class Run:
     """A scored run: its record file, its pre-registration, the run whose records it could reuse,
-    the arms its claim reads with their roles, the processes that plan them, and the file of its
-    flags reading where one was written (`scripts/flags_record.py`)."""
+    the arms its claim reads with their roles, the processes that plan them, and the files of its
+    flags reading and its stated-against-realised gain reading where they were written
+    (`scripts/flags_record.py`, `scripts/gain_record.py`)."""
 
     name: str
     record: Path
@@ -195,6 +203,7 @@ class Run:
     roles: dict[str, str]
     claim_processes: frozenset[str]
     flags: Path | None = None
+    gain: Path | None = None
 
 
 RUNS = {
@@ -222,6 +231,7 @@ RUNS = {
         },
         frozenset({"margin", "anchored"}),
         ROOT / "evidence" / "results" / "m4_flags.json",
+        ROOT / "evidence" / "results" / "m4_gain.json",
     ),
     "m5": Run(
         "M5",
@@ -234,6 +244,7 @@ RUNS = {
         },
         frozenset({"margin", "anchored"}),
         ROOT / "evidence" / "results" / "m5_flags.json",
+        ROOT / "evidence" / "results" / "m5_gain.json",
     ),
 }
 # The runs whose verdicts the claim's tables print, in the order a family's rows are taken.
@@ -1290,6 +1301,273 @@ def fit_table(records: Records) -> str:
     return "\n".join(lines) + "\n"
 
 
+# --- the stated gain against the realised gain, read late: written by scripts/gain_record.py ---
+
+GAIN_RUNS = ("m4", "m5")
+COVERAGE = (0.88, 0.95)
+"""Plan 28's honest-uplift band, fixed on 2026-10-03: the share of worlds whose realised gain the
+claim's 90 % gain interval must hold."""
+GAIN_LEVEL = 0.95
+"""The level of the mean uplift's interval and of every share's."""
+UPLIFT, COVERED, Z, BEATS, ABOVE = range(5)
+"""The columns of a world's row in `scripts/gain_record.py`'s reading."""
+
+
+def hall_interval(x: list[float], level: float = GAIN_LEVEL) -> tuple[float, float]:
+    """The central `level` interval of the mean of `x` by Hall's (1992) transform, the inverse of
+    the bench's one-look reader (`causaldyn_bench.scorecard.gate.hall`): the means whose
+    studentised statistic `T`, read through `g(T) = T + c T^2 + c^2 T^3 / 3 + c / 2`,
+    `c = skew / (3 sqrt(n))`, lies within the normal's central `level`, the standard deviation and
+    the skewness on divisor `n`. Where `x` does not spread, its mean at both ends."""
+    n = len(x)
+    mean = math.fsum(x) / n
+    sigma = math.sqrt(math.fsum((v - mean) ** 2 for v in x) / n)
+    if sigma == 0.0:
+        return mean, mean
+    c = math.fsum((v - mean) ** 3 for v in x) / n / sigma**3 / (3.0 * math.sqrt(n))
+    z = NormalDist().inv_cdf((1.0 + level) / 2.0)
+
+    def inverse(y: float) -> float:
+        return y if c == 0.0 else (math.cbrt(1.0 + 3.0 * c * (y - c / 2.0)) - 1.0) / c
+
+    se = sigma / math.sqrt(n)
+    return mean - se * inverse(z), mean - se * inverse(-z)
+
+
+def clopper_pearson(k: int, n: int, level: float = GAIN_LEVEL) -> tuple[float, float]:
+    """The central `level` Clopper-Pearson interval of a share of `k` in `n`."""
+    # Imported here so that `extract`, which reads the records, runs on the standard library alone.
+    from scipy import stats
+
+    tail = (1.0 - level) / 2.0
+    low = float(stats.beta.ppf(tail, k, n - k + 1)) if k > 0 else 0.0
+    high = float(stats.beta.ppf(1.0 - tail, k + 1, n - k)) if k < n else 1.0
+    return low, high
+
+
+@dataclass(frozen=True, slots=True)
+class Honesty:
+    """The honest-uplift reading of some worlds of one arm: the worlds and those whose plan was the
+    status quo; the mean uplift a euro with Hall's interval; the worlds whose realised gain the
+    stated interval held, over all worlds and over those whose plan moved; and plan 28's word."""
+
+    worlds: int
+    quo: int
+    mean: float
+    low: float
+    high: float
+    covered: int
+    covered_moved: int
+
+    @classmethod
+    def of(cls, rows: list[list[Any]]) -> Honesty:
+        uplift = [float(r[UPLIFT]) for r in rows]
+        moved = [r for r in rows if r[Z] is not None]
+        low, high = hall_interval(uplift)
+        return cls(
+            len(rows),
+            len(rows) - len(moved),
+            math.fsum(uplift) / len(uplift),
+            low,
+            high,
+            sum(1 for r in rows if r[COVERED]),
+            sum(1 for r in moved if r[COVERED]),
+        )
+
+    @property
+    def share(self) -> float:
+        return self.covered / self.worlds
+
+    @property
+    def unbiased(self) -> bool:
+        return self.low <= 0.0 <= self.high
+
+    @property
+    def calibrated(self) -> bool:
+        return COVERAGE[0] <= self.share <= COVERAGE[1]
+
+    @property
+    def word(self) -> str:
+        if self.unbiased and self.calibrated:
+            return "passes"
+        failed = [] if self.unbiased else ["the bias"]
+        failed += [] if self.calibrated else ["the coverage"]
+        return "fails on " + " and ".join(failed)
+
+
+def _gain_reads(records: Records) -> list[tuple[str, dict[str, Any]]]:
+    """Each run's gain reading by family and rung, in the order of the flags table."""
+    found = [(run, read) for run in GAIN_RUNS for read in records[run]["gain"]["reads"]]
+    return sorted(
+        found, key=lambda f: (f[1]["k"] > 0, CLAIM_RUNS.index(f[0]), f[1]["family"], f[1]["k"])
+    )
+
+
+def gain_arms(records: Records) -> list[str]:
+    """The claim arms the gain readings read, in the order they first appear."""
+    return list(dict.fromkeys(read["arm"] for _, read in _gain_reads(records)))
+
+
+def _uplift(h: Honesty) -> str:
+    return _signed(f"{h.mean:+.4f} [{h.low:+.4f}, {h.high:+.4f}]")
+
+
+def _share(k: int, n: int) -> str:
+    if n == 0:
+        return "no world"
+    low, high = clopper_pearson(k, n)
+    return f"{k} of {n}, {k / n:.3f} [{low:.3f}, {high:.3f}]"
+
+
+def _probability(rows: list[list[Any]]) -> list[float]:
+    """Each moved plan's stated chance of beating the status quo, Phi of its stated gain over its
+    spread."""
+    return [NormalDist().cdf(r[Z]) for r in rows if r[Z] is not None]
+
+
+def _mean(values: list[float]) -> float:
+    return math.fsum(values) / len(values)
+
+
+def gain_table(records: Records) -> str:
+    """Each claim arm's stated gain against its realised gain, by run, family and rung: the mean
+    uplift with Hall's interval, the worlds the stated interval covered with Clopper and Pearson's,
+    the plans that were the status quo, the stated and the realised chance of beating the status
+    quo, the stated gain's AUROC against a regret above the status quo's, and plan 28's word."""
+    head = [
+        "Run",
+        "Family",
+        "Rung",
+        "Arm",
+        "Worlds",
+        "Status quo plans",
+        "Mean uplift a euro [95 % interval]",
+        "Covered [95 % interval]",
+        "Stated chance of beating the status quo, mean",
+        "Plans that beat it [95 % interval]",
+        "AUROC against regret above the status quo's",
+        "Plan 28's word",
+    ]
+    lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    for run, read in _gain_reads(records):
+        rows = read["rows"]
+        h = Honesty.of(rows)
+        moved = [r for r in rows if r[Z] is not None]
+        stated = f"{_mean(_probability(rows)):.3f}" if moved else "no plan moved"
+        a = read["stated_auroc"]
+        auroc = (
+            f"not read: {'; '.join(a['unread'])}"
+            if "unread" in a
+            else f"{a['auroc']:.3f} [{a['low']:.3f}, {a['high']:.3f}]"
+        )
+        lines.append(
+            f"| {RUNS[run].name} | {read['family']} {family_names(RUNS[run])[read['family']]} "
+            f"| {read['k']} | `{read['arm']}` | {read['worlds']} | {h.quo} | {_uplift(h)} "
+            f"| {_share(h.covered, h.worlds)} | {stated} "
+            f"| {_share(sum(1 for r in moved if r[BEATS]), len(moved))} | {auroc} | {h.word} |"
+        )
+    said = []
+    for arm in gain_arms(records):
+        reads = [read for _, read in _gain_reads(records) if read["arm"] == arm]
+        words = [Honesty.of(read["rows"]).word for read in reads]
+        aurocs = [read["stated_auroc"] for read in reads if "auroc" in read["stated_auroc"]]
+        said.append(
+            f"`{arm}`: plan 28's rule passes on {words.count('passes')} of {len(reads)} "
+            f"family-rungs; the stated gain's AUROC is read on {len(aurocs)}, its interval above "
+            f"0.5 on {sum(1 for a in aurocs if a['low'] > 0.5)}."
+        )
+    return "\n".join([*lines, "", _prose(" ".join(said))]) + "\n"
+
+
+def gain_verdict(records: Records, arm: str, runs: tuple[str, ...] = GAIN_RUNS) -> Honesty:
+    """Plan 28's honest-uplift reading of `arm` over every world it planned in `runs`."""
+    reads = [read for run, read in _gain_reads(records) if run in runs and read["arm"] == arm]
+    return Honesty.of([row for read in reads for row in read["rows"]])
+
+
+def gain_verdicts(records: Records) -> str:
+    """Plan 28's honest-uplift verdict on each claim arm, over each run's worlds and both runs'."""
+    head = [
+        "Arm",
+        "Run",
+        "Family-rungs",
+        "Worlds",
+        "Status quo plans",
+        "Mean uplift a euro [95 % interval]",
+        "Covered [95 % interval]",
+        "Covered where the plan moved [95 % interval]",
+        "Verdict",
+    ]
+    lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    said = []
+    for arm in gain_arms(records):
+        for runs in [*((run,) for run in GAIN_RUNS), GAIN_RUNS]:
+            reads = [r for run, r in _gain_reads(records) if run in runs and r["arm"] == arm]
+            h = gain_verdict(records, arm, runs)
+            named = " and ".join(RUNS[run].name for run in runs)
+            lines.append(
+                f"| `{arm}` | {named} | {len(reads)} | {h.worlds} | {h.quo} | {_uplift(h)} "
+                f"| {_share(h.covered, h.worlds)} | {_share(h.covered_moved, h.worlds - h.quo)} "
+                f"| {h.word} |"
+            )
+        each = [f"{RUNS[run].name} {gain_verdict(records, arm, (run,)).word}" for run in GAIN_RUNS]
+        reads = [read for _, read in _gain_reads(records) if read["arm"] == arm]
+        passing = sum(1 for read in reads if Honesty.of(read["rows"]).word == "passes")
+        said.append(
+            f"`{arm}` {gain_verdict(records, arm).word} over both runs' worlds; run by run, "
+            f"{_joined(each)}; family-rung by family-rung, it passes on {passing} of {len(reads)}."
+        )
+    return "\n".join([*lines, "", _prose(" ".join(said))]) + "\n"
+
+
+def terciles(rows: list[list[Any]]) -> list[list[list[Any]]]:
+    """`rows` in three parts by their stated gain over its spread, as equal as their count allows,
+    the larger parts first; rows of one value keep their order."""
+    ordered = sorted(rows, key=lambda r: r[Z])
+    size, extra = divmod(len(ordered), 3)
+    ends = [0]
+    for t in range(3):
+        ends.append(ends[-1] + size + (t < extra))
+    return [ordered[ends[t] : ends[t + 1]] for t in range(3)]
+
+
+def gain_reliability(records: Records) -> str:
+    """Each claim arm's stated chance of beating the status quo against the share of its plans that
+    did, in terciles of the stated chance over every world of both runs where its plan moved."""
+    head = ["Arm", "Tercile", "Worlds", "Stated chance, range", "Stated chance, mean"]
+    head += ["Plans that beat the status quo [95 % interval]"]
+    lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    for arm in gain_arms(records):
+        moved = [
+            row
+            for _, read in _gain_reads(records)
+            if read["arm"] == arm
+            for row in read["rows"]
+            if row[Z] is not None
+        ]
+        for t, rows in enumerate(terciles(moved), start=1):
+            p = _probability(rows)
+            lines.append(
+                f"| `{arm}` | {t} | {len(rows)} | {min(p):.3f}{DASH}{max(p):.3f} "
+                f"| {_mean(p):.3f} | {_share(sum(1 for r in rows if r[BEATS]), len(rows))} |"
+            )
+    return "\n".join(lines) + "\n"
+
+
+def interval_coverage(records: Records) -> str:
+    """The coverage of the claim's gain interval that `MarginPlan`'s docstring states."""
+    said = [
+        f"{h.covered} of {h.worlds} worlds ({h.share:.3f}) as `{arm}`"
+        for arm in gain_arms(records)
+        for h in [gain_verdict(records, arm)]
+    ]
+    return (
+        "Read late on M4's and M5's records, the interval held the realised gain on "
+        f"{_joined(said)}, against the {COVERAGE[0]} to {COVERAGE[1]} plan 28 asks "
+        "(`docs/benchmark.md`); it is not recalibrated to them."
+    )
+
+
 RENDERERS: dict[str, Callable[[Records], str]] = {
     "scoreboard": scoreboard,
     "claim": claim,
@@ -1306,17 +1584,23 @@ RENDERERS: dict[str, Callable[[Records], str]] = {
     "compute": lambda records: compute(records["m3"], RUNS["m3"]),
     "flags": flag_table,
     "fit-regret": fit_table,
+    "gain": gain_table,
+    "gain-verdict": gain_verdicts,
+    "gain-reliability": gain_reliability,
 }
 
 
 def records() -> Records:
-    """Each run's record, as `extract` wrote it, with its flags reading under `flags` where
-    `scripts/flags_record.py` wrote one."""
+    """Each run's record, as `extract` wrote it, with its flags reading under `flags` and its
+    stated-against-realised gain reading under `gain` where `scripts/flags_record.py` and
+    `scripts/gain_record.py` wrote them."""
     held = {}
     for run, s in RUNS.items():
         held[run] = json.loads(s.record.read_text(encoding="utf-8"))
         if s.flags is not None:
             held[run]["flags"] = json.loads(s.flags.read_text(encoding="utf-8"))
+        if s.gain is not None:
+            held[run]["gain"] = json.loads(s.gain.read_text(encoding="utf-8"))
     return held
 
 

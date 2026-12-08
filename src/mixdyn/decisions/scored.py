@@ -103,6 +103,10 @@ class MarginPlan:
     means, and `interval` its central `GAIN_LEVEL` normal interval; both are 0 where the plan is
     the status quo. `held` names the channels held at their status quo. `record` names the arm of
     the benchmark's records the plan reproduces, None for a setting no run recorded.
+
+    Read late on M4's and M5's records, the interval held the realised gain on 5374 of 6088 worlds
+    (0.883) as `margin held` and 3427 of 5368 worlds (0.638) as `anchored floored`, against the
+    0.88 to 0.95 plan 28 asks (`docs/benchmark.md`); it is not recalibrated to them.
     """
 
     channels: tuple[Channel, ...]

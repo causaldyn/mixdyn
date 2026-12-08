@@ -9,6 +9,15 @@ changes a public name.
 
 ### Added
 
+- **The claim planners' stated gain is read against the realised gain** on M4's and M5's records,
+  by plan 28's honest-uplift criterion, fixed on 2026-10-03 and read late with no threshold tuned.
+  `scripts/gain_record.py` writes each claim arm's `uplift`, `covered` and stated gain over its
+  spread, world by world, to `evidence/results/m4_gain.json` and `m5_gain.json`, and
+  `scripts/readme_record.py` writes the benchmark page's "Stated gain against realised gain (read
+  late)" from them, held by `tests/test_readme.py`. `anchored floored` fails: its 90 % gain
+  interval holds the realised gain on 0.638 of worlds, and it overstates the gain. `margin held`
+  passes over both runs' worlds, 0.883, but fails within each run. `MarginPlan`'s docstring states
+  the measured coverage; the interval is not recalibrated.
 - **The Bayesian models' options are public.** `mixdyn.models` lists the classes that
   `BayesSpec`, `BayesGeoSpec`, `BayesMedia`, `fit_bayes`, `fit_bayes_geo` and `fit_nested` take
   through their aliases: the return priors `RoiPrior` and `HalfNormalRoi`, the likelihoods
