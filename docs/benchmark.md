@@ -630,6 +630,35 @@ per-world regrets. No statistic was chosen by its regret.
   spend spans the bend, d rises from 0.76 to 1.54 (hill-2), 0.52 to 1.77 (weibull-2) and 2.38 to
   4.82 (logistic-4) on one made-up world each, which is large only on logistic-4.
 
+## What a schedule can gain over a rate (truth only)
+
+Read on 2026-12-08 at the truth, with no model fitted, on 40 pilot worlds an environment
+(causaldyn-bench `results/schedule_gain_pilot.md`). No rival plans the time pattern of spend, and
+no run has scored a flighted plan against one. The question is whether there is anything to score:
+how much the optimal schedule of a quarter's budget gains over the optimal constant rate, a euro.
+The floor is a feasible schedule chc's local ascent finds at the truth; the bound is chc's
+envelope plus its Frank–Wolfe gap, which is loose.
+
+| Environment | Floor, mean [95 %] | Bound, mean [95 %] | Worlds with the floor above δ |
+|---|---|---|---|
+| Family 4, hill-2 | 0.027 [0.017, 0.036] | 0.74 [0.69, 0.79] | 7 of 40 |
+| Family 4, weibull-2 | 0.067 [0.050, 0.085] | 1.25 [1.19, 1.30] | 22 of 40 |
+| Family 4, logistic-4 | 0.287 [0.246, 0.328] | 1.88 [1.78, 1.98] | 37 of 40 |
+| Family 0 (concave) | 0.003 [0.002, 0.003] | the same, exact | 0 of 40 |
+
+- **The gain does not fade with carryover.** With every retention set to 0.2, 0.45 and 0.7 the
+  floor rises on all three S-curves, from 0.016 to 0.033 on hill-2, 0.050 to 0.084 on weibull-2
+  and 0.273 to 0.301 on logistic-4.
+- **Checks.** Where nothing carries over, chc's schedule is certified, and the bench's
+  Falk–Soland branch and bound agrees with it on 160 of 160 worlds to 5e-12 a euro over four
+  weeks. A flat schedule is worth exactly its plan. On family 0 the bench's exact schedule lies
+  inside chc's floor and bound on every world.
+- **M3's flighting arm.** On M3's 60 family 0 worlds, `plan_flighting` said "flighted" on none,
+  where the true gain is 0.003 a euro on average and 0.009 at most.
+- **What follows.** On S-curve worlds a schedule can gain more than δ, so a flighting family could
+  separate arms at the scorecard's margin. No flighting claim is made: a family needs its own
+  pre-registered run.
+
 ## M4's deviations
 
 What a reader of this record needs from the run's deviations from its pre-registration:
