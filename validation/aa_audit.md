@@ -142,3 +142,28 @@ The cells that passed or failed nearest the band's edges, read again over their 
 | tbr:unit_placebo | ar1 | 10 | 0.029 | 0.971 |
 | tbr:unit_placebo | ar1 | 30 | 0.055 | 0.945 |
 | pairs:sign_flip | ar1 | 30 | 0.046 | 0.954 |
+
+Read on 2026-12-08 at `main` `0a5a1a9` by `python -m validation.aa_audit --jobs 4 --draws 1000
+--readers sdid sdid:unit_placebo tbr`, for the readers' defaults at 1.0 (ADR 0058, "The defaults
+at 1.0"); `tbr` at ar1 and 30 geos repeats the row above:
+
+| reader | noise | geos | FPR over 1000 | coverage |
+| --- | --- | --- | --- | --- |
+| sdid | ar1 | 10 | 0.033 | 0.967 |
+| sdid | ar1 | 30 | 0.029 | 0.971 |
+| sdid | trend | 10 | 0.028 | 0.972 |
+| sdid | trend | 30 | 0.031 | 0.969 |
+| sdid | shift | 10 | 0.034 | 0.966 |
+| sdid | shift | 30 | 0.038 | 0.962 |
+| sdid:unit_placebo | ar1 | 10 | 0.038 | 0.962 |
+| sdid:unit_placebo | ar1 | 30 | 0.032 | 0.968 |
+| sdid:unit_placebo | trend | 10 | 0.043 | 0.957 |
+| sdid:unit_placebo | trend | 30 | 0.046 | 0.954 |
+| sdid:unit_placebo | shift | 10 | 0.045 | 0.955 |
+| sdid:unit_placebo | shift | 30 | 0.052 | 0.948 |
+| tbr | ar1 | 10 | 0.012 | 0.988 |
+| tbr | ar1 | 30 | 0.015 | 0.985 |
+| tbr | trend | 10 | 0.012 | 0.988 |
+| tbr | trend | 30 | 0.023 | 0.977 |
+| tbr | shift | 10 | 0.012 | 0.988 |
+| tbr | shift | 30 | 0.019 | 0.981 |

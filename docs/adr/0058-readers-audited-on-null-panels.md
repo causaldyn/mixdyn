@@ -132,6 +132,24 @@ difference in differences.
   geos (the pair readings refuse them), the readers' power, and the switchback under carryover
   (ADR 0056's tables).
 
+## The defaults at 1.0 (2026-12-08)
+
+The table was re-run whole at `main` `66e1e44` and came out the same; the cells near the band were
+read over 1000 draws (`validation/aa_audit.md`). A default moves only where its alternative passes
+every cell the default fails and fails none it passes, a refusal counted as a failure. No default
+moves:
+
+- **`read_did`** fails one cell at 200 draws (ar1, 10 geos, 0.025) and reads 0.036 there over 1000,
+  inside the band. Its alternative needs the design's `pairs`, which the default does not.
+- **`read_tbr`** fails all six, 0.012 to 0.023 over 1000 draws. Its alternative fails ar1 at 10
+  geos (0.029 over 1000). The default stays; its docstring states the rate.
+- **`read_sdid`** fails two of six over 1000 draws (0.029 and 0.028). Its alternative passes all
+  six (0.032 to 0.052) but refuses panels of 5 or 6 geos with one or two treated, which have 5 to
+  15 assignments and cannot reject at 5 %; the default reads them, and they are the sizes mixdyn
+  fits. The default stays; its docstring states both rates and the refusal.
+- **The switchback's "hac"** over-rejects (0.080 to 0.125) and stays a reporting fallback; its
+  docstring states the rate. The default, randomisation, passes every cell.
+
 ## Alternatives
 
 - **Unit placebos for synthetic difference in differences drawn among the controls alone**, as
