@@ -258,6 +258,11 @@ def test_the_reader_s_lines_are_read_field_by_field() -> None:
             {"family": 4, "k": 0, "rival": "equal split"},
         ],
     }
+    # since ADR 0104 Holm's list leaves out the comparisons predicted to fail and counts them
+    left_out = reading.replace(
+        "over 7 comparisons:", "over the 5 claimed comparisons, the 2 not claimed left out:"
+    )
+    assert readme_record._reading(left_out)["holm"]["over"] == 5
     assert read["secondary"] == {
         "every stage of every fit past the bounds at the status quo": {
             "within": 5,

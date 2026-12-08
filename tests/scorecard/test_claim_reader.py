@@ -149,6 +149,16 @@ of the margin less D and of D, exactly and to 40 digits by Maxima 5.46
 (validation/hall_reader.mac, STEP 4)."""
 
 
+MAXIMA_HALL_INTERVAL = (
+    (-1.041291340272784418871980523560508775309e-2, 4.501509063010438282573320582307459388617e-2),
+    (-9.330857714539543866485893337655510824423e-1, 1.093507297580659873819020812551829943781e-1),
+    (-3.004131145085305101570469676168933527841e-2, 6.634562770239176389847460404317710717964e-2),
+)
+"""The interval Hall's reader inverts on each of `MAXIMA_HALL`'s samples, its lower end where the
+losses' g reaches z_0.975 and its upper end where the claim's does, to 40 digits by Maxima 5.46
+(validation/hall_reader.mac, STEP 6)."""
+
+
 def _sample(differences, **change):
     """Every rival's differences `differences`, half in each law, on a run read by `change`."""
     worlds = len(differences) // 2
@@ -179,6 +189,28 @@ def test_hall_s_reader_reads_maxima_s_cubic_and_its_losses_at_its_tail(
         (margin - float(np.mean(differences))) / se, rel=1e-12, abs=0.0
     )
     assert student.statistic != pytest.approx(within, rel=1e-3, abs=0.0)
+
+
+@pytest.mark.parametrize(
+    ("sample", "interval"), list(zip(MAXIMA_HALL, MAXIMA_HALL_INTERVAL, strict=True))
+)
+def test_hall_s_interval_is_maxima_s_and_its_ends_are_where_the_reader_turns(sample, interval):
+    margin, differences, within, loss = sample
+    low, high = claim.hall_interval(np.asarray(differences), float(norm.isf(ALPHA)))
+    assert (low, high) == pytest.approx(interval, rel=1e-12, abs=0.0)
+    z = float(norm.isf(ALPHA))
+    assert (high <= margin) is bool(within >= z)
+    assert (low >= 0.0) is bool(loss >= z)
+
+
+def test_hall_s_interval_without_skew_or_spread():
+    """Differences that do not skew read the normal interval on divisor n; differences that do
+    not spread read their mean at both ends."""
+    x = np.array([-0.02, -0.01, 0.0, 0.01, 0.02])
+    z = float(norm.isf(ALPHA))
+    half = z * float(x.std()) / math.sqrt(x.size)
+    assert claim.hall_interval(x, z) == pytest.approx((-half, half), rel=0.0, abs=1e-15)
+    assert claim.hall_interval(np.full(4, 0.03), z) == (0.03, 0.03)
 
 
 def test_hall_s_reader_and_student_s_part_on_a_skewed_comparison():
@@ -242,7 +274,7 @@ def test_maxima_s_check_of_hall_s_reader_passes_every_step():
     ).stdout
     assert "Lisp error" not in out
     assert "(FAIL)" not in out
-    assert [f"STEP {k} (PASS)" in out for k in range(1, 6)] == [True] * 5
+    assert [f"STEP {k} (PASS)" in out for k in range(1, 7)] == [True] * 6
 
 
 # ------------------------------------------------------------- the default per rung, joined

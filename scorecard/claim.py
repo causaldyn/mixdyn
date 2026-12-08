@@ -22,8 +22,12 @@ differences (`Gate(looks, reader="hall")`). Hall reads `x`, the margin less each
 `g(T) = T + c T^2 + c^2 T^3 / 3 + c / 2`, `c = gamma / (3 sqrt(n))`, reaches `z_0.975`, `sigma` and
 the skewness `gamma` of `x` on divisor `n`: the Edgeworth term of order `n^(-1/2)` that skewed
 differences leave in Student's level is removed (`validation/hall_reader.mac`). The losses are read
-by the same reader, each at the level of its `g(T)`. The printed interval stays the paired
-Student-t interval; with Hall's reader the line says so.
+by the same reader, each at the level of its `g(T)`. A run that reads its claim by rung
+(`Declaration.per_rung`) prints the word and the interval of each comparison by the same reader as
+its within and its level: by Hall's, the interval is the one his reading inverts (`hall_interval`),
+so its upper end lies below the margin where the comparison is within, below 0 where the default
+beats the rival, and its lower end above 0 where it loses to it. A run that does not prints
+Student's word and interval beside Hall's within and level, as M2 did, and the line says so.
 
 **The default per rung.** A run may declare its default above rung 0, where the worlds hold lift
 tests, apart from its default at 0 (`Declaration.default_above_0`): the claim's DLM arm is
@@ -69,8 +73,9 @@ the rungs above 0 or a root's beside it, that is not the rung's default, less ev
 (`rivals`) and the tools of the roots beside it. And at each rung above 0 where the run declares its
 default there, that default less the engine's static arm (`STATIC`). Each is read as a comparison
 is: on the complete cases of the environments both arms are read on, on a capped tool's cap, each
-environment's own rung named where a pool's runs test apart. It has no margin and no reader: its
-mean, its paired 95 % Student-t interval, its complete cases and the reading rule's verdict,
+environment's own rung named where a pool's runs test apart. It has no margin and is read by
+Student's t whatever reader the run declares, and its first line says so: its mean, its paired 95 %
+Student-t interval, its complete cases and the reading rule's verdict, the interval's sign,
 unadjusted.
 
 **The default against a declared variant** (`against_default`). A run may name variants of its
@@ -90,6 +95,12 @@ worlds (`HALF`) is not compared, and a rival not compared in any environment lea
 beside it as a secondary readout (`Comparison.fallback_mean`, `fallback_interval`,
 `fallback_within`).
 
+**A seed is one case.** Where a family draws several environments' worlds from one seed, as family
+17's twins `curve` and `line` read the same block (`causaldyn_bench.scorecard.twins`), those worlds
+are not independent: a comparison reads each such seed as one case, each arm at the mean of its
+regrets over the seed's worlds it reads (`by_seed`), and the line counts them. Worlds drawn from
+seeds of their own, every other family's, are read as they were.
+
 **The claim** is an intersection-union test (Berger 1982): it holds only where every comparison of
 every run read, at every rung, is within the margin, so each comparison's one-sided 0.025 is the
 claim's, with no adjustment for how many it needs. A run declared `exploratory` is read and printed,
@@ -104,7 +115,8 @@ interval of the default less the rival lies above 0. Every comparison's verdict 
 unadjusted, and beside them the losses Holm's step-down (`gate.holm`) shows at familywise 0.025
 over every comparison the claim reads, each at its sequential level (`Gate.level`): at one look,
 the Student-t p-value of the rival beating the default. An unread comparison holds its place in
-the step-down at level 1.
+the step-down at level 1. A comparison the run declares predicted to fail is not claimed and is
+left out of the step-down, which then names how many it left out.
 
 **The worlds a family needs** (`size`). At a true tie, a mean difference of 0, a comparison of
 paired SD `sd` over `N` worlds is within `delta` with chance 0.8 where
@@ -268,7 +280,10 @@ class Comparison:
     where a pool's runs test apart (`tested_rungs`). `within_level` is the level at which the look
     shows the comparison within the margin, as `level` is the rival's beating the default's; and
     `claimed` is False where the run declares the comparison predicted to fail
-    (`Declaration.predicted`), so that it is read and left out of the claim by rung (`verdicts`)."""
+    (`Declaration.predicted`), so that it is read and left out of the claim by rung (`verdicts`)
+    and Holm's list (`losses`). `printed` is the reader of the word and of both intervals: the
+    look's by rung, Student's otherwise. `shared` counts the complete cases that are a seed's
+    worlds in several environments at their mean (`by_seed`)."""
 
     family: int
     k: int
@@ -295,6 +310,8 @@ class Comparison:
     tested: tuple[tuple[str, int], ...] = ()
     within_level: float = 1.0
     claimed: bool = True
+    printed: str = "student"
+    shared: int = 0
 
     @property
     def key(self) -> Key:
@@ -306,14 +323,43 @@ def _failed(record: WorldRecord, arm: str) -> bool:
     return score is None or score.failure is not None
 
 
+def by_seed(records: Sequence[WorldRecord], arms: Sequence[str]) -> list[WorldRecord]:
+    """`records` pooled into one environment (`POOLED`) and numbered in their order, the worlds
+    that share a seed read as one, in the first's place: each of `arms` at the mean of its regrets
+    over them, the only arms that case holds.
+
+    Raises:
+        ValueError: on a regret of `arms` a record does not hold.
+    """
+    seeds: dict[int, list[WorldRecord]] = {}
+    for r in records:
+        seeds.setdefault(r.seed, []).append(r)
+    cases = [
+        held[0]
+        if len(held) == 1
+        else replace(
+            held[0],
+            arms={
+                arm: replace(
+                    held[0].arms[arm], regret=math.fsum(_regret(r, arm) for r in held) / len(held)
+                )
+                for arm in arms
+            },
+        )
+        for held in seeds.values()
+    ]
+    return [replace(r, environment=POOLED, index=i) for i, r in enumerate(cases)]
+
+
 def complete_case(
     records: Sequence[WorldRecord], default: str, rival: str, worlds: int
-) -> tuple[list[WorldRecord], dict[str, int], dict[str, int], tuple[str, ...]]:
+) -> tuple[list[WorldRecord], dict[str, int], dict[str, int], tuple[str, ...], int]:
     """The look at `worlds` worlds of each environment cut to its complete cases: the worlds of the
     environments compared where neither `default` nor `rival` failed, pooled into one environment
-    (`POOLED`) and numbered in their order; each environment's failures of the rival and of the
-    default over the look; and the environments left out, where the rival failed on more than
-    `HALF` of the look's worlds.
+    (`POOLED`) and numbered in their order, a seed's worlds one case (`by_seed`); each
+    environment's failures of the rival and of the default over the look; the environments left
+    out, where the rival failed on more than `HALF` of the look's worlds; and the cases that are
+    more than one world.
 
     Raises:
         ValueError: as `causaldyn_bench.scorecard.scoring.look` does.
@@ -328,8 +374,47 @@ def complete_case(
         for r in seen
         if r.environment not in left_out and not _failed(r, default) and not _failed(r, rival)
     ]
-    pooled = [replace(r, environment=POOLED, index=i) for i, r in enumerate(kept)]
-    return pooled, failures, own, left_out
+    pooled = by_seed(kept, (default, rival))
+    return pooled, failures, own, left_out, _shared(kept)
+
+
+def _shared(records: Sequence[WorldRecord]) -> int:
+    """The seeds more than one of `records` is drawn from."""
+    counts: dict[int, int] = {}
+    for r in records:
+        counts[r.seed] = counts.get(r.seed, 0) + 1
+    return sum(count > 1 for count in counts.values())
+
+
+def hall_interval(differences: np.ndarray, boundary: float) -> tuple[float, float]:
+    """The interval Hall's one-look reader reads the mean of `differences` by, each end where
+    his `g(T)` of the mean less it reaches `boundary` (`validation/hall_reader.mac`, STEP 6):
+    `mean -+ sigma g_c^-1(boundary) / sqrt(n)`, `sigma` on divisor `n`, `c` the differences'
+    skewness over `3 sqrt(n)` at the lower end and its negative at the upper. A comparison is
+    within a margin where the upper end lies below it, and the default beats the rival where it
+    lies below 0 and loses to it where the lower end lies above 0, as Hall's reader reads each."""
+    n = differences.size
+    mean, sigma = float(differences.mean()), float(differences.std())
+    if sigma == 0.0:
+        return mean, mean
+    skew = float(np.mean((differences - mean) ** 3)) / sigma**3
+    step = sigma / math.sqrt(n)
+    return (
+        mean - step * _hall_inverse(boundary, skew, n),
+        mean + step * _hall_inverse(boundary, -skew, n),
+    )
+
+
+def _hall_inverse(z: float, skew: float, n: int) -> float:
+    """The `T` at which Hall's `g(T) = T + c T^2 + c^2 T^3 / 3 + c / 2`, `c = skew / (3 sqrt(n))`,
+    is `z`: `((1 + 3 c (z - c / 2))^(1/3) - 1) / c`, `z` where `c` is 0."""
+    c = skew / (3.0 * math.sqrt(n))
+    if c == 0.0:
+        return z
+    u = 3.0 * c * (z - c / 2.0)
+    # the cube root less 1 by expm1 and log1p keeps its digits where c is near 0
+    root = math.expm1(math.log1p(u) / 3.0) if u > -1.0 else float(np.cbrt(1.0 + u)) - 1.0
+    return root / c
 
 
 def compare(
@@ -385,6 +470,8 @@ def _compared(
     assert default is not None
     assert margin is not None
     reader: Reader = "hall" if d.reader == "hall" else "student"
+    # M2's lines, read before the claim by rung, print Student's word and interval
+    printed: Reader = reader if d.per_rung else "student"
     worlds = min(d.worlds, root.worlds_of(rival))
     cap = worlds if rival in (root.caps or {}) else None
     environments = tuple(e for e in d.environments if e in root.environments)
@@ -399,14 +486,16 @@ def _compared(
         environments=() if environments == d.environments else environments,
         tested=tuple(place for place in tested if place[0] in environments),
         claimed=(k, rival) not in d.predicted,
+        printed=printed,
     )
-    gate = Gate((worlds,), reader=reader)
     held = {r.environment for r in at} == set(environments)
-    looks = gate.read(at, default, rival, margin=margin) if held else ()
-    if not looks:
+    if not held or not Gate((worlds,), reader=reader).read(at, default, rival, margin=margin):
         return base
-    fallback = paired(at, default, rival, worlds)
-    pooled, failures, own, left_out = complete_case(at, default, rival, worlds)
+    # every world of the look, the status quo standing in for a failed plan, a seed one case
+    every = by_seed(look(at, worlds), (default, rival))
+    whole = Gate((len(every),), reader=reader)
+    fallback = paired(every, default, rival, len(every))
+    pooled, failures, own, left_out, shared = complete_case(at, default, rival, worlds)
     base = replace(
         base,
         pairs=len(pooled),
@@ -415,8 +504,9 @@ def _compared(
         left_out=left_out,
         compared=len(left_out) < len(failures),
         fallback_mean=fallback.difference.mean,
-        fallback_interval=fallback.difference.interval,
-        fallback_within=looks[-1].verdict == "shown",
+        fallback_interval=_interval(every, default, rival, whole, printed),
+        fallback_within=whole.read(every, default, rival, margin=margin)[-1].verdict == "shown",
+        shared=shared,
     )
     if len(pooled) < 2:
         return base
@@ -425,20 +515,33 @@ def _compared(
     loss = one.read(pooled, rival, default, margin=0.0)
     c = paired(pooled, default, rival, len(pooled))
     reading = verdict(c)
-    if d.per_rung and reader == "hall":
+    if printed == "hall":
         # one reader a printed verdict: the word read by Hall's, as the within and the level are
         beats = one.read(pooled, default, rival, margin=0.0)[-1].verdict == "shown"
         reading = "loses to" if loss[-1].verdict == "shown" else "beats" if beats else "ties"
     return replace(
         base,
         mean=c.difference.mean,
-        interval=c.difference.interval,
+        interval=_interval(pooled, default, rival, one, printed),
         reading=reading,
         within=shown[-1].verdict == "shown",
         level=one.level(loss),
         statistic=shown[-1].statistic,
         within_level=one.level(shown),
     )
+
+
+def _interval(
+    cases: Sequence[WorldRecord], first: str, second: str, gate: Gate, reader: Reader
+) -> tuple[float, float]:
+    """The 95 % interval of `first`'s regret less `second`'s over `cases`, pooled and numbered
+    (`by_seed`), by `reader`: the paired Student-t interval, or Hall's at `gate`'s one boundary
+    (`hall_interval`)."""
+    if reader == "student":
+        return paired(cases, first, second, len(cases)).difference.interval
+    differences = np.array([_regret(r, first) - _regret(r, second) for r in cases])
+    (boundary,) = gate.bounds
+    return hall_interval(differences, boundary)
 
 
 def join(
@@ -848,8 +951,13 @@ def _pooled_beside(
 
 
 def losses(comparisons: Sequence[Comparison]) -> frozenset[Key]:
-    """The losses Holm's step-down shows at familywise `ALPHA` over the claim's comparisons."""
-    return holm({c.key: c.level for c in comparisons if not c.exploratory and c.compared})
+    """The losses Holm's step-down shows at familywise `ALPHA` over the claim's comparisons: those
+    of the claim, compared, and not predicted to fail."""
+    return holm({c.key: c.level for c in _in_holm(comparisons)})
+
+
+def _in_holm(comparisons: Sequence[Comparison]) -> list[Comparison]:
+    return [c for c in comparisons if not c.exploratory and c.compared and c.claimed]
 
 
 def holds(comparisons: Sequence[Comparison]) -> bool:
@@ -995,9 +1103,11 @@ def lines(
         if c.cap is not None:
             on += f"; on its cap, {c.cap} worlds an environment"
         if c.reader == "hall":
-            on += "; by Hall's reader, the interval Student's"
+            on += "; by Hall's reader" + ("" if c.printed == "hall" else ", the interval Student's")
         if c.tested:
             on += f"; the tested rung: {_rungs(c.tested)}"
+        if c.shared:
+            on += f"; {c.shared} cases each a seed's worlds at their mean"
         if c.fallback_interval is None:
             out.append(f"{head} unread: the run does not hold its worlds whole{on}")
             continue
@@ -1038,10 +1148,11 @@ def lines(
         out.append(f"the claim does not hold: {len(outside)} of {len(claimed)} not within: {named}")
     lost = sorted(losses(comparisons))
     named = ", ".join(f"family {f} k {k} {rival}" for f, k, rival in lost) or "none"
-    out.append(
-        f"losses by Holm's step-down at familywise {ALPHA:g} over {len(claimed)} comparisons: "
-        f"{named}"
-    )
+    held = len(_in_holm(comparisons))
+    over = f"{held} comparisons"
+    if held < len(claimed):
+        over = f"the {held} claimed comparisons, the {len(claimed) - held} not claimed left out"
+    out.append(f"losses by Holm's step-down at familywise {ALPHA:g} over {over}: {named}")
     return out
 
 
@@ -1050,19 +1161,22 @@ def secondary_lines(runs: Sequence[Run]) -> list[str]:
     every plan whose fit, at any stage, is past the bounds at the status quo's regret
     (`scorecard.report.gated`); its comparisons at the margin `NARROW`; and at rung 0 of each
     family the gain the worlds hold, the status quo's regret, which the best plan's (0) is less,
-    and Meridian's plan less the status quo's, each on the worlds read; then the default less each
-    variant a run names (`against_default`)."""
+    and Meridian's plan less the status quo's, each on the worlds read, a seed's worlds one case
+    (`by_seed`); then the default less each variant a run names (`against_default`)."""
     # the report reads the claim, so it is read here only once both are loaded
     from causaldyn_bench.budget_regret import Mean
 
     from scorecard.report import STATUS_QUO, gated
 
-    def mean(values: Sequence[float]) -> str:
+    def mean(values: Sequence[float], shared: int) -> str:
         if len(values) < 2:
             return "unread: fewer than two worlds"
         m = Mean.of(np.asarray(values, dtype=float))
         low, high = m.interval
-        return f"{m.mean:+.4f} [{low:+.4f}, {high:+.4f}] on {len(values)} worlds"
+        on = f"{len(values)} worlds"
+        if shared:
+            on = f"{len(values)} cases, {shared} of them each a seed's worlds at their mean"
+        return f"{m.mean:+.4f} [{low:+.4f}, {high:+.4f}] on {on}"
 
     out = ["secondary readings, reported beside the claim and never read by it:"]
     for name, change in (
@@ -1086,15 +1200,17 @@ def secondary_lines(runs: Sequence[Run]) -> list[str]:
             continue
         at = [r for r in run.records if r.k == 0 and r.environment in d.environments]
         # the best plan's regret is 0, so it less the status quo is the status quo's, negated
-        best = [-r.arms[STATUS_QUO].regret for r in at if r.arms[STATUS_QUO].regret is not None]
-        line = f"  family {d.family}, k = 0: the best plan less the status quo {mean(best)}"
+        quo = [r for r in at if r.arms[STATUS_QUO].regret is not None]
+        best = [-_regret(r, STATUS_QUO) for r in by_seed(quo, (STATUS_QUO,))]
+        gain = mean(best, _shared(quo))
+        line = f"  family {d.family}, k = 0: the best plan less the status quo {gain}"
+        played = [r for r in at if not _failed(r, MERIDIAN) and r.arms[MERIDIAN].regret is not None]
         gains = [
-            r.arms[MERIDIAN].regret - r.arms[STATUS_QUO].regret  # type: ignore[operator]
-            for r in at
-            if not _failed(r, MERIDIAN) and r.arms[MERIDIAN].regret is not None
+            _regret(r, MERIDIAN) - _regret(r, STATUS_QUO)
+            for r in by_seed(played, (MERIDIAN, STATUS_QUO))
         ]
         if any(MERIDIAN in r.arms for r in at):
-            line += f"; {MERIDIAN} less the status quo {mean(gains)}"
+            line += f"; {MERIDIAN} less the status quo {mean(gains, _shared(played))}"
         out.append(line)
     return out + against_default(runs)
 
@@ -1131,7 +1247,7 @@ def against_default(runs: Sequence[Run]) -> list[str]:
             cases = (
                 f"{read.pairs} complete cases; {variant} failed {read.failures}, "
                 f"{default} {read.arm_failures}"
-            )
+            ) + (f"; {read.shared} cases each a seed's worlds at their mean" if read.shared else "")
             if read.interval is None:
                 out.append(f"{head}: unread: fewer than two complete cases, {cases}")
                 continue
@@ -1186,8 +1302,8 @@ class Recorded:
     complete cases of the environments both are read on, `pairs` of them, and the reading rule's
     verdict, unadjusted; None where the run does not hold the look whole or fewer than two complete
     cases are left. `failures` and `arm_failures` are the rival's and the arm's failed plans over
-    the look, `left_out` the environments not compared (`complete_case`); `environments`, `cap` and
-    `tested` are as a comparison's."""
+    the look, `left_out` the environments not compared (`complete_case`); `environments`, `cap`,
+    `tested` and `shared` are as a comparison's."""
 
     family: int
     k: int
@@ -1203,6 +1319,7 @@ class Recorded:
     cap: int | None = None
     environments: tuple[str, ...] = ()
     tested: tuple[tuple[str, int], ...] = ()
+    shared: int = 0
 
 
 def recorded(run: Run) -> list[Recorded]:
@@ -1290,13 +1407,14 @@ def _recorded_cases(
     held = {(r.environment, r.index) for r in at}
     if any((e, i) not in held for e in environments for i in range(worlds)):
         return base, []
-    pooled, failures, own, left_out = complete_case(at, arm, rival, worlds)
+    pooled, failures, own, left_out, shared = complete_case(at, arm, rival, worlds)
     base = replace(
         base,
         pairs=len(pooled),
         failures=sum(failures.values()),
         arm_failures=sum(own.values()),
         left_out=left_out,
+        shared=shared,
     )
     if len(pooled) < 2:
         return base, pooled
@@ -1310,7 +1428,8 @@ def recorded_lines(readings: Sequence[Recorded]) -> list[str]:
     out = [
         "reported regardless, outside the claim and Holm's list: each recorded arm less every "
         f"rival, and the default above rung 0 less {STATIC}, regret per euro on the complete "
-        "cases, unadjusted"
+        "cases, each by its paired 95 % Student-t interval and that interval's sign, whatever "
+        "reader the claim reads, unadjusted"
     ]
     for r in readings:
         head = f"  family {r.family}, k = {r.k}, {f'{r.arm} less {r.rival}':46s}"
@@ -1319,6 +1438,8 @@ def recorded_lines(readings: Sequence[Recorded]) -> list[str]:
             on += f"; on its cap, {r.cap} worlds an environment"
         if r.tested:
             on += f"; the tested rung: {_rungs(r.tested)}"
+        if r.shared:
+            on += f"; {r.shared} cases each a seed's worlds at their mean"
         if r.pairs is None:
             out.append(f"{head} unread: the run does not hold its worlds whole{on}")
             continue

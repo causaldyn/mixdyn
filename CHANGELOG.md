@@ -52,6 +52,14 @@ changes a public name.
 
 ### Fixed
 
+- **The claim's reader reads as its pre-registrations state** (ADR 0104; `scorecard/`, in the
+  repository, not the wheel). Holm's step-down runs over the claimed comparisons alone and names
+  how many it left out; by rung, Hall's reader prints the interval it inverts, so the word, the
+  within and the interval of a line agree; the worlds that one seed draws in several environments,
+  family 17's twins, are one case at their mean; a sampler's flag that is not a number is past the
+  bounds, as `scorecard.report.past`'s docstring and ADR 0035 say; and `claim read --recorded`
+  names the reader of the recorded arms, Student's. Read again on M3's, M4's and M5's records, no
+  verdict moves; ADR 0104 lists each line that does.
 - **jax's floor is 0.4.31, not 0.4.30.** `fit_bayes`'s pointwise read and `fit_nested` call
   `jax.lax.map` with `batch_size`, which jax 0.4.31 added; under 0.4.30 they raised `TypeError`.
   CI's new `test-lowest` job, which runs the tests at every floor, found it.
