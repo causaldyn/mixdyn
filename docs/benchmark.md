@@ -860,6 +860,13 @@ beats on 4, ties on 2, of 6; against Robyn tuned it beats on 6, of 6.
   hostname are replaced in them, so a file's SHA-256 differs from the one `evidence/results/` names;
   `MANIFEST.json` lists both. `claim read --recorded` on the extracted roots prints each run's
   reading byte for byte.
+- **Rerunning a run.** The bench's
+  [reproduction kit](https://github.com/causaldyn/causaldyn-bench/blob/main/docs/reproduction.md)
+  gives each run's commands at three levels: the reading, with the SHA-256 each printed reading
+  must have; the scoring, every regret recomputed from the stored plans on the bench's oracle; and
+  the fits, which are not built yet. It says what a match and a mismatch mean, and its issue form,
+  *Reproduction report*, asks for the machine class, the digests, the level reached and the
+  differences found. A rerun by the project checks that the kit works; it is not a reproduction.
 - **The tables of the claim, the worlds per cell, the words, the losses, the tuned rivals, the
   versions and the compute are written, not typed.** `scripts/readme_record.py extract` read them
   from each run's records and reading into `evidence/results/m5_record.json`,
