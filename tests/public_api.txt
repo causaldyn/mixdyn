@@ -84,10 +84,16 @@ mixdyn:Severity class(Enum)
 mixdyn:aggregate def(panel: MediaPanel, nodes: Sequence[str], controls: Mapping[str, Combine] | None=None) -> MediaPanel
 mixdyn:allot_national def(panel: MediaPanel, channel: str, spend: npt.ArrayLike, by: Allotment=Allotment.POPULATION) -> MediaPanel
 mixdyn:read_panel def(data: ColumnData, *, date: str, kpi: str, spend: Mapping[str, str], cadence: Cadence, kpi_unit: KpiUnit, currency: str, geo: str | None=None, controls: Sequence[str]=(), hierarchy: Mapping[str, str] | None=None, population: Mapping[str, float] | str | None=None, gaps: Gap=Gap.ERROR, levers: Mapping[str, Lever] | None=None, events: Mapping[str, npt.ArrayLike] | None=None) -> MediaPanel
+mixdyn.api:Cell @dataclass(frozen=True, slots=True) class()
+  .geo: str | None
+  .channel: str
+  .current: float
+  .planned: float
 mixdyn.api:Compute @dataclass(frozen=True, slots=True) class()
   .device: str
   .wall_seconds: float
 mixdyn.api:DECISION = Schema('mixdyn.decision', 1, Decision)
+mixdyn.api:DECISION_V2 = Schema('mixdyn.decision', 2, DecisionV2)
 mixdyn.api:Decision @dataclass(frozen=True, slots=True) class()
   .title: str
   .geo: str
@@ -103,6 +109,25 @@ mixdyn.api:Decision @dataclass(frozen=True, slots=True) class()
   .events: tuple[Event, ...]
   .compute: Compute | Unfilled
   .unidentified: tuple[str, ...] = ()
+mixdyn.api:DecisionV2 @dataclass(frozen=True, slots=True) class()
+  .title: str
+  .plan: str
+  .record: str | None
+  .currency: str
+  .periods: int
+  .budget: float
+  .cells: tuple[Cell, ...]
+  .gain: Gain | Unfilled
+  .interval: GainInterval | Unfilled
+  .search: Search | Unfilled
+  .schedule: Schedule | Unfilled
+  .unidentified: Unidentified | Unfilled
+  .reliability: tuple[Reliability, ...]
+  .health: Health | Unfilled
+  .reconciliation: Reconciliation | Unfilled
+  .next_test: NextTest | Unfilled
+  .events: tuple[Event, ...]
+  .compute: Compute | Unfilled
 mixdyn.api:Estimand @dataclass(frozen=True, slots=True) class()
   .channel: str
   .geos: tuple[str, ...]
@@ -137,6 +162,13 @@ mixdyn.api:Factsheet @dataclass(frozen=True, slots=True) class()
   .power: PowerSummary | Unfilled
   .refresh: Refresh | Unfilled
   .limitations: tuple[str, ...]
+mixdyn.api:Gain @dataclass(frozen=True, slots=True) class()
+  .against: str
+  .values: Mapping[str, float]
+mixdyn.api:GainInterval @dataclass(frozen=True, slots=True) class()
+  .level: float
+  .low: float
+  .high: float
 mixdyn.api:Health @dataclass(frozen=True, slots=True) class()
   .max_rhat: float
   .ppp: float
@@ -181,6 +213,7 @@ mixdyn.api:Prior @dataclass(frozen=True, slots=True) class()
   .parameter: str
   .distribution: str
   .provenance: str
+mixdyn.api:RELIABILITY: Mapping[str, tuple[str, ...]] = types.MappingProxyType({name: basis for name, (_, _, basis) in _MEASURED.items()})
 mixdyn.api:Reconciliation @dataclass(frozen=True, slots=True) class()
   .parts: tuple[str, ...]
   .periods: tuple[Period, ...]
@@ -188,6 +221,11 @@ mixdyn.api:Refresh @dataclass(frozen=True, slots=True) class()
   .every: int
   .cadence: str
   .last: dt.date
+mixdyn.api:Reliability @dataclass(frozen=True, slots=True) class()
+  .name: str
+  .value: float
+  .interval: tuple[float, float]
+  .basis: tuple[str, ...]
 mixdyn.api:ReturnRange @dataclass(frozen=True, slots=True) class()
   .channel: str
   .counts: str
@@ -195,11 +233,18 @@ mixdyn.api:ReturnRange @dataclass(frozen=True, slots=True) class()
   .low: float
   .high: float
   .level: float
+mixdyn.api:Schedule @dataclass(frozen=True, slots=True) class()
+  .recommendation: str
+  .spend: tuple[tuple[float, ...], ...]
 mixdyn.api:Schema @dataclass(frozen=True, slots=True) class()
   .name: str
   .version: int
   .data: Any
 mixdyn.api:SchemaError class(ValueError)
+mixdyn.api:Search @dataclass(frozen=True, slots=True) class()
+  .stopped: str
+  .limit: str | None
+  .gap: float
 mixdyn.api:Source @dataclass(frozen=True, slots=True) class()
   .column: str
   .role: str
@@ -211,7 +256,10 @@ mixdyn.api:Spend @dataclass(frozen=True, slots=True) class()
   .planned: float
 mixdyn.api:Unfilled @dataclass(frozen=True, slots=True) class()
   .reason: str
+mixdyn.api:Unidentified @dataclass(frozen=True, slots=True) class()
+  .cells: tuple[tuple[str | None, str], ...]
 mixdyn.api:decision def(panel: MediaPanel, geo: Geo, plan: PosteriorPlan, *, title: str, card: HealthCard | None=None, thresholds: Mapping[str, float] | None=None, reconciliation: Reconciliation | None=None, choice: ExperimentChoice | None=None, events: Sequence[Event]=(), compute: Compute | None=None) -> Decision
+mixdyn.api:decision_v2 def(panel: MediaPanel, plan: PosteriorPlan | CvarPlan | RobustPlan | FlightPlan | GeoPlan | MarginPlan | PooledGeoPlan, *, title: str, geo: Geo | None=None, card: HealthCard | None=None, thresholds: Mapping[str, float] | None=None, reconciliation: Reconciliation | None=None, choice: ExperimentChoice | None=None, events: Sequence[Event]=(), compute: Compute | None=None) -> DecisionV2
 mixdyn.api:dlm_factsheet def(panel: MediaPanel, geo: Geo, fit: DlmFit, decomposition: DlmDecomposition, *, level: float=0.9, origins: Mapping[str, str] | None=None, estimates: Mapping[str, Sequence[LiftEstimate | LiftSeries]] | None=None, holdout: Holdout | Unfilled=_NO_HOLDOUT, power: PowerSummary | Unfilled=_NO_POWER_AUDIT, refresh: Refresh | Unfilled=_NO_REFRESH, limitations: Sequence[str]=()) -> Factsheet
 mixdyn.api:dumps def(value: Any, schema: Schema) -> str
 mixdyn.api:estimands def(panel: MediaPanel, estimates: Mapping[str, Sequence[LiftEstimate | LiftSeries]]) -> tuple[Estimand, ...]
@@ -220,6 +268,7 @@ mixdyn.api:geo_factsheet def(panel: MediaPanel, fit: BayesGeoFit, *, level: floa
 mixdyn.api:loads def(text: str, schema: Schema) -> Any
 mixdyn.api:reconcile def(dates: npt.ArrayLike, kpi: npt.ArrayLike, parts: Mapping[str, npt.ArrayLike]) -> Reconciliation
 mixdyn.api:render def(document: Factsheet | Decision) -> str
+mixdyn.api:render_v2 def(document: DecisionV2) -> str
 mixdyn.api:ridge_factsheet def(panel: MediaPanel, geo: Geo, fit: RidgeFit, *, origins: Mapping[str, str] | None=None, holdout: Holdout | Unfilled=_NO_HOLDOUT, power: PowerSummary | Unfilled=_NO_POWER_AUDIT, refresh: Refresh | Unfilled=_NO_REFRESH, limitations: Sequence[str]=()) -> Factsheet
 mixdyn.api:sensitivity_line def(ridge: RidgeSensitivity | None=None, bayes: MsmSensitivity | None=None, *, control: str | None=None, gamma: float=1.5) -> str
 mixdyn.api.serialize:FORMAT = 'mixdyn'
@@ -387,6 +436,9 @@ mixdyn.decisions:CvarPlan @dataclass(frozen=True, slots=True, eq=False) class()
   .cvar: float
   .bound: float
   .unidentified: tuple[Channel, ...] = ()
+  .stopped: SearchStatus | None = None
+  .limit: SearchLimit | None = None
+  .gap: float | None = None
 mixdyn.decisions:FlightPlan @dataclass(frozen=True, slots=True, eq=False) class()
   .channels: tuple[Channel, ...]
   .periods: int
@@ -427,6 +479,8 @@ mixdyn.decisions:GeoPlan @dataclass(frozen=True, slots=True, eq=False) class()
   .geo_prices: Mapping[Geo, float]
   .channel_prices: Mapping[Channel, float]
   .unidentified: tuple[tuple[Geo, Channel], ...] = ()
+  .stopped: SearchStatus | None = None
+  .limit: SearchLimit | None = None
   .return_on_spend @property def(self) -> float
 mixdyn.decisions:Goal type = ReturnTarget | MarginalReturnTarget | ReturnOnSpendTarget
 mixdyn.decisions:MarginPlan @dataclass(frozen=True, slots=True, eq=False) class()
@@ -481,6 +535,9 @@ mixdyn.decisions:PosteriorPlan @dataclass(frozen=True, slots=True, eq=False) cla
   .current_gain: float
   .grid: int
   .unidentified: tuple[Channel, ...] = ()
+  .stopped: SearchStatus | None = None
+  .limit: SearchLimit | None = None
+  .gap: float | None = None
 mixdyn.decisions:Range @dataclass(frozen=True, slots=True) class()
   .least: float = 0.0
   .most: float = math.inf
@@ -527,6 +584,9 @@ mixdyn.decisions:RobustPlan @dataclass(frozen=True, slots=True, eq=False) class(
   .worst: float
   .grid: int
   .unidentified: tuple[Channel, ...] = ()
+  .stopped: SearchStatus | None = None
+  .limit: SearchLimit | None = None
+  .gap: float | None = None
 mixdyn.decisions:Scenario @dataclass(frozen=True, slots=True) class()
   .name: str
   .spend: Mapping[str, npt.ArrayLike]
@@ -828,6 +888,7 @@ mixdyn.inference:Psis @dataclass(frozen=True, slots=True) class()
   .pareto_k: float
   .k_threshold: float
   .ess: float
+mixdyn.inference:health def(fit: BayesFit, panel: MediaPanel, geo: Geo, *, seed: int, prior_draws: int=4000) -> HealthCard
 mixdyn.inference:loo def(log_likelihood: _Array) -> Loo
 mixdyn.inference:psis def(log_ratios: npt.ArrayLike, *, efficiency: float=1.0) -> Psis
 mixdyn.inference:sample def(log_density: LogDensity, initial: _Array, *, seed: int, warmup: int=1000, draws: int=1000, max_depth: int=10, target: float=0.8) -> Chains

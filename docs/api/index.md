@@ -81,12 +81,21 @@ methods and the rest are in its docstring. Decisions the names rest on are in `d
 
 ### `mixdyn.api`
 
+- `Cell`: A cell a plan spends on: `channel` in `geo`, or in no geo (None) where the channel is
+  bought nationally over a panel of geos; `current`, its spend a period that the plan is read
+  against, the current spend, the status quo or the reference as the planner names it; and
+  `planned`, the plan's spend a period, both in the panel's currency.
 - `Compute`: The compute a decision took as it was recorded: the `device` it ran on and the
   `wall_seconds` the caller measured.
 - `DECISION`: A plan on one page, with what it rests on: `decision`.
 - `Decision`: A plan on one page, with what it rests on.
 - `decision`: The decision document of `plan` (`plan_posterior`) for `geo` of `panel`, named
   `title`.
+- `DECISION_V2`: Any planner's plan on one page, with what it rests on and only the reliability a
+  committed record measured: `decision_v2`.
+- `decision_v2`: The decision document of `plan`, any planner's, on `panel`, named `title`.
+- `DecisionV2`: A plan of any of the engine's planners on one page, with what it rests on, and no
+  reliability that a committed record did not measure.
 - `dlm_factsheet`: The factsheet of the dynamic linear model (`mixdyn.models.dlm`), `fit`, fitted to
   `geo` of `panel`, its returns read off `decomposition`, draws of the fit's decomposition
   (`decompose_dlm`).
@@ -101,6 +110,11 @@ methods and the rest are in its docstring. Decisions the names rest on are in `d
   Coalition for Innovative Media Measurement's (CIMM) roadmap for media-mix models.
 - `factsheet`: The factsheet of the one-geo Bayesian model `spec` (`mixdyn.models.bayes_mmm`) fitted
   to `geo` of `panel`.
+- `Gain`: What a plan's spend adds to the KPI as its planner reads it, over the plan's periods and
+  the carryover after them, in the KPI's units: each of `values` by what it is the gain of, each
+  read `against` the spend named there.
+- `GainInterval`: The central `level` interval of a plan's gain as its planner states it, from `low`
+  to `high`, in the KPI's units.
 - `geo_factsheet`: The factsheet of the Bayesian model over geos (`mixdyn.models.bayes_geo`), `fit`,
   fitted to every geo of `panel`, read off the fit as `factsheet` reads the one-geo model off its
   spec.
@@ -135,17 +149,33 @@ methods and the rest are in its docstring. Decisions the names rest on are in `d
   each period's total; the KPI is that total and the residual.
 - `Refresh`: How often the model is fitted again: every `every` periods of `cadence`, last on
   `last`.
+- `RELIABILITY`: Each reliability a decision document may state, by its name, with the committed
+  records that measured it, by their paths in the engine's source repository (ADR 0105).
+- `Reliability`: How a number a decision document states read against outcomes: `name`, one
+  `RELIABILITY` lists; `value`, the share measured; `interval`, its 95 % interval; and `basis`, the
+  committed records that measured it, by their paths in the engine's source repository.
 - `render`: `document` as plain text: its kind on the first line, then each field on a line of its
   own under its name, a nested one indented below it, an item of a tuple after a dash, an `Unfilled`
   one as `unfilled:` and its reason, and a reconciliation's periods as a table, a period a row.
+- `render_v2`: `document` as plain text, as `render` writes a document: its kind on the first line,
+  then each field under its name, a schedule's period on a line of its own, its cells' spends after
+  one another.
 - `ReturnRange`: A `channel`'s return over a posterior's draws: their `mean` and the central `level`
   interval from `low` to `high`, in the KPI's units a currency unit, and `counts`, what the return
   counts (`RoiPrior.counts`): the window's contribution over its spend, or the window's spend's
   whole return with its carryover.
 - `ridge_factsheet`: The factsheet of the ridge model (`mixdyn.models.ridge_mmm`), `fit`, fitted to
   `geo` of `panel`.
+- `Schedule`: A flighted plan's schedule (`FlightPlan`): `recommendation`, `"flighted"` or
+  `"continuous"` as the plan reads it, and `spend`, each period's spend of each cell in the cells'
+  order, in the panel's currency.
 - `Schema`: A document type: its name, its version and the declared type of its data.
 - `SchemaError`: A value or document does not fit its schema; the message names where.
+- `Search`: How a plan's search for the best plan stopped, as its planner records it: `stopped`,
+  `"closed"` where its bound came within the search's tolerance of the plan's worth, or `"cap"`
+  where it stopped with that gap open; `limit`, what stopped it there
+  (`chc.allocation.SearchLimit`), None where the gap closed; and `gap`, the bound less the plan's
+  worth, in the units the search reads.
 - `sensitivity_line`: ADR 0061's line on a channel's sensitivity to an unmeasured confounder: the
   ridge fit's robustness values and, where `control` is named, its coefficient under a confounder as
   strong as that control; the Bayesian fit's `Gamma*` and its bound at `gamma`.
@@ -154,6 +184,9 @@ methods and the rest are in its docstring. Decisions the names rest on are in `d
   `transforms` the reader and the model ran on it before the likelihood read it, in order.
 - `Spend`: A `channel`'s spend a period, in the panel's currency: the `current` and the `planned`.
 - `Unfilled`: A field of a document with nothing to record, and the `reason` it has none.
+- `Unidentified`: The `cells`, each `(geo, channel)`, that a plan moves off its current spend and
+  whose spend the panel flags as never moving there (`IssueCode.CONSTANT`): their worth is read from
+  the prior alone.
 
 ### `mixdyn.api.serialize`
 
@@ -516,6 +549,9 @@ methods and the rest are in its docstring. Decisions the names rest on are in `d
 - `Chains`: Each chain's draws after warm-up, ``(chains, draws)`` leading, with what each transition
   did, and each chain's step size and inverse metric as warm-up left them.
 - `Diagnostics`: Per quantity, ``rhat``, ``ess_bulk`` and ``ess_tail``.
+- `health`: The health card of ``fit``, fitted to ``geo`` of ``panel``: the posterior predictive at
+  every draw of the fit, its noise drawn from ``seed``, and the returns' prior at ``prior_draws``
+  draws from a child of it.
 - `HealthCard`: The health of a Bayesian fit of one geo (`mixdyn.models.bayes_mmm`), each cell its
   number.
 - `LogDensity`: A log density on the unconstrained space, up to a constant, and its gradient.

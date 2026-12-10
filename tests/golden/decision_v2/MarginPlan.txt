@@ -1,0 +1,41 @@
+decisionv2
+title: a MarginPlan by hand
+plan: MarginPlan
+record: margin held
+currency: EUR
+periods: 13
+budget: 867.8
+cells:
+  - geo: national
+    channel: tv
+    current: 52.99
+    planned: 55.4
+  - geo: national
+    channel: search
+    current: 13.77
+    planned: 26.62
+gain:
+  against: the status quo, each channel's mean weekly spend over the history's last 52 weeks
+  values:
+    plan: 49.48
+interval:
+  level: 0.9
+  low: 43.32
+  high: 58.1
+search: unfilled: the rule fills its budget along its margins at a price found by bisection: it reads no bound on how far its plan is from the best
+schedule: unfilled: the plan spends one rate a period
+unidentified: unfilled: the rule does not read which cells' spend never moved
+reliability:
+  - name: margin held: the 90 % gain interval's coverage on M4's and M5's worlds
+    value: 0.8827
+    interval:
+      - 0.8744
+      - 0.8907
+    basis:
+      - evidence/results/m4_gain.json
+      - evidence/results/m5_gain.json
+health: unfilled: no health card was read
+reconciliation: unfilled: no contributions were reconciled
+next_test: unfilled: no set of lift tests was valued
+events: none
+compute: unfilled: no compute was recorded

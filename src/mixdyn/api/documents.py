@@ -25,8 +25,10 @@ one-geo Bayesian model's, `geo_factsheet` the model over geos', `dlm_factsheet` 
 `ridge_factsheet` the ridge's, each read off its own fit into the one schema. `DECISION` is a
 plan on one page (`decision`): the plan, the fit's health checks, the contributions reconciled to
 the KPI period by period, the next lift tests by their value, the decision's progress and its
-compute record. `render` writes either as plain text. A field with nothing to record holds
-`Unfilled` and its reason, never a silent blank.
+compute record. `render` writes either as plain text. `DECISION_V2`, the decision document's
+version 2 (ADR 0105), is any planner's plan on one page (`decision_v2`): its cells, its gain, its
+search's status and only the reliability a committed record measured (`RELIABILITY`); `render_v2`
+writes it. A field with nothing to record holds `Unfilled` and its reason, never a silent blank.
 """
 
 from __future__ import annotations
@@ -47,6 +49,16 @@ import numpy.typing as npt
 
 from mixdyn.calibration import LiftEstimate, LiftSeries
 from mixdyn.data import Channel, Issue, Revenue
+from mixdyn.decisions.flighting import FlightPlan
+from mixdyn.decisions.geo_plan import GeoPlan
+from mixdyn.decisions.posterior import CvarPlan, PosteriorPlan, RobustPlan
+from mixdyn.decisions.scored import (
+    ANCHORED_FLOORED,
+    GAIN_LEVEL,
+    MARGIN_HELD,
+    MarginPlan,
+    PooledGeoPlan,
+)
 from mixdyn.models.bayes_mmm import HillCurve, LogNormal, RoiPrior, StudentT, TanhCurve
 from mixdyn.models.dlm import vague_prior
 from mixdyn.transforms import Geometric, WeibullCdf
@@ -59,7 +71,6 @@ if TYPE_CHECKING:
     from chc.dlm import Prior as DlmPrior
 
     from mixdyn.data import Geo, MediaPanel
-    from mixdyn.decisions import PosteriorPlan
     from mixdyn.experiments import ExperimentChoice
     from mixdyn.inference.diagnostics import HealthCard
     from mixdyn.inference.sensitivity import MsmSensitivity, RidgeSensitivity
@@ -546,6 +557,186 @@ class Decision:
 
 DECISION = Schema("mixdyn.decision", 1, Decision)
 """A plan on one page, with what it rests on: `decision`."""
+
+
+@dataclass(frozen=True, slots=True)
+class Cell:
+    """A cell a plan spends on: `channel` in `geo`, or in no geo (None) where the channel is bought
+    nationally over a panel of geos; `current`, its spend a period that the plan is read against,
+    the current spend, the status quo or the reference as the planner names it; and `planned`,
+    the plan's spend a period, both in the panel's currency."""
+
+    geo: str | None
+    channel: str
+    current: float
+    planned: float
+
+
+@dataclass(frozen=True, slots=True)
+class Gain:
+    """What a plan's spend adds to the KPI as its planner reads it, over the plan's periods and the
+    carryover after them, in the KPI's units: each of `values` by what it is the gain of, each read
+    `against` the spend named there."""
+
+    against: str
+    values: Mapping[str, float]
+
+
+@dataclass(frozen=True, slots=True)
+class GainInterval:
+    """The central `level` interval of a plan's gain as its planner states it, from `low` to
+    `high`, in the KPI's units.
+
+    Raises:
+        ValueError: on a level outside (0, 1) or ends out of order.
+    """
+
+    level: float
+    low: float
+    high: float
+
+    def __post_init__(self) -> None:
+        if not (0.0 < self.level < 1.0 and self.low <= self.high):
+            msg = (
+                f"an interval's level is in (0, 1) and its ends in order, got {self.level} and "
+                f"{self.low} to {self.high}"
+            )
+            raise ValueError(msg)
+
+
+_STOPS = ("closed", "cap")
+
+
+@dataclass(frozen=True, slots=True)
+class Search:
+    """How a plan's search for the best plan stopped, as its planner records it: `stopped`,
+    `"closed"` where its bound came within the search's tolerance of the plan's worth, or `"cap"`
+    where it stopped with that gap open; `limit`, what stopped it there
+    (`chc.allocation.SearchLimit`), None where the gap closed; and `gap`, the bound less the plan's
+    worth, in the units the search reads.
+
+    Raises:
+        ValueError: on a `stopped` other than those named.
+    """
+
+    stopped: str
+    limit: str | None
+    gap: float
+
+    def __post_init__(self) -> None:
+        if self.stopped not in _STOPS:
+            msg = f"a search stopped {' or '.join(map(repr, _STOPS))}, not {self.stopped!r}"
+            raise ValueError(msg)
+
+
+@dataclass(frozen=True, slots=True)
+class Schedule:
+    """A flighted plan's schedule (`FlightPlan`): `recommendation`, `"flighted"` or `"continuous"`
+    as the plan reads it, and `spend`, each period's spend of each cell in the cells' order, in the
+    panel's currency."""
+
+    recommendation: str
+    spend: tuple[tuple[float, ...], ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Unidentified:
+    """The `cells`, each `(geo, channel)`, that a plan moves off its current spend and whose spend
+    the panel flags as never moving there (`IssueCode.CONSTANT`): their worth is read from the
+    prior alone."""
+
+    cells: tuple[tuple[str | None, str], ...]
+
+
+_MEASURED: dict[str, tuple[float, tuple[float, float], tuple[str, ...]]] = {
+    "margin held: the 90 % gain interval's coverage on M4's and M5's worlds": (
+        5374 / 6088,
+        (0.8743717744741897, 0.8906997439865671),
+        ("evidence/results/m4_gain.json", "evidence/results/m5_gain.json"),
+    ),
+}
+"""Each reliability a committed record measured, by its name: the share measured, its 95 %
+Clopper-Pearson interval and the records, by their paths in the engine's source repository."""
+
+RELIABILITY: Mapping[str, tuple[str, ...]] = types.MappingProxyType(
+    {name: basis for name, (_, _, basis) in _MEASURED.items()}
+)
+"""Each reliability a decision document may state, by its name, with the committed records that
+measured it, by their paths in the engine's source repository (ADR 0105). A name enters only with
+a record that read the stated number against outcomes and passed."""
+
+
+@dataclass(frozen=True, slots=True)
+class Reliability:
+    """How a number a decision document states read against outcomes: `name`, one `RELIABILITY`
+    lists; `value`, the share measured; `interval`, its 95 % interval; and `basis`, the committed
+    records that measured it, by their paths in the engine's source repository. An entry holds
+    exactly what its name registers.
+
+    Raises:
+        ValueError: on a name `RELIABILITY` does not list, or values other than those its name
+            registers.
+    """
+
+    name: str
+    value: float
+    interval: tuple[float, float]
+    basis: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        measured = _MEASURED.get(self.name)
+        if measured is None:
+            msg = f"{self.name!r} is no reliability RELIABILITY lists: {sorted(_MEASURED)}"
+            raise ValueError(msg)
+        given = (self.value, self.interval, self.basis)
+        if given != measured:
+            msg = f"{self.name!r} registers {measured}, not {given}"
+            raise ValueError(msg)
+
+
+@dataclass(frozen=True, slots=True)
+class DecisionV2:
+    """A plan of any of the engine's planners on one page, with what it rests on, and no
+    reliability that a committed record did not measure.
+
+    `title` names it. `plan` names the plan's class: `PosteriorPlan`, `CvarPlan`, `RobustPlan`,
+    `FlightPlan`, `GeoPlan`, `MarginPlan` or `PooledGeoPlan`; `record` the arm of the benchmark's
+    records the plan reproduces (`MarginPlan.record`, `PooledGeoPlan.record`), None for a planner
+    no run scored. The plan spends `budget` over `periods` periods, in `currency`, and `cells`
+    holds each cell's current and planned spend a period. `gain` is what the plan adds as its
+    planner reads it; `interval` the gain's interval as the planner states it, printed only where
+    a committed record measured its coverage and found it held; `search` how the planner's search
+    for the best plan stopped; `schedule` a flighted plan's spend in each period; and
+    `unidentified` the cells the plan moves on their prior alone. `reliability` holds each
+    reliability of what the page states that a committed record measured, by a name
+    `RELIABILITY` lists, and nothing else. `health`, `reconciliation`, `next_test`, `events` and
+    `compute` are as `Decision` holds them. A field with nothing to record is `Unfilled`, with its
+    reason: an interval left out says what its record read.
+    """
+
+    title: str
+    plan: str
+    record: str | None
+    currency: str
+    periods: int
+    budget: float
+    cells: tuple[Cell, ...]
+    gain: Gain | Unfilled
+    interval: GainInterval | Unfilled
+    search: Search | Unfilled
+    schedule: Schedule | Unfilled
+    unidentified: Unidentified | Unfilled
+    reliability: tuple[Reliability, ...]
+    health: Health | Unfilled
+    reconciliation: Reconciliation | Unfilled
+    next_test: NextTest | Unfilled
+    events: tuple[Event, ...]
+    compute: Compute | Unfilled
+
+
+DECISION_V2 = Schema("mixdyn.decision", 2, DecisionV2)
+"""Any planner's plan on one page, with what it rests on and only the reliability a committed
+record measured: `decision_v2`. `DECISION`, version 1, still reads the documents written before."""
 
 
 def factsheet(
@@ -1573,11 +1764,7 @@ def decision(
     if geo not in panel.geos:
         msg = f"the panel has no geo {geo!r}: it has {list(panel.geos)}"
         raise ValueError(msg)
-    thresholds = dict(thresholds or {})
-    unread = sorted(set(thresholds) - set(_THRESHOLDS))
-    if unread:
-        msg = f"a health card reads the thresholds {list(_THRESHOLDS)}, not {unread}"
-        raise ValueError(msg)
+    thresholds = _thresholds(thresholds)
     return Decision(
         title=title,
         geo=str(geo),
@@ -1640,11 +1827,284 @@ def _next(choice: ExperimentChoice) -> NextTest | Unfilled:
     )
 
 
+def decision_v2(
+    panel: MediaPanel,
+    plan: PosteriorPlan | CvarPlan | RobustPlan | FlightPlan | GeoPlan | MarginPlan | PooledGeoPlan,
+    *,
+    title: str,
+    geo: Geo | None = None,
+    card: HealthCard | None = None,
+    thresholds: Mapping[str, float] | None = None,
+    reconciliation: Reconciliation | None = None,
+    choice: ExperimentChoice | None = None,
+    events: Sequence[Event] = (),
+    compute: Compute | None = None,
+) -> DecisionV2:
+    """The decision document of `plan`, any planner's, on `panel`, named `title`.
+
+    A plan of one geo (`plan_posterior`, `plan_cvar`, `plan_robust`, `plan_flighting`) is of
+    `geo`, which may be left out of a panel of one geo; `plan_margins`' and
+    `plan_anchored_margins'` plans are of the panel's one geo; a plan over geos (`plan_geos`,
+    `plan_pooled_geos`) names each cell's. The page holds the plan's cells, its gain, its search's
+    status and the cells it moves on their prior alone, as the plan states them, every number
+    the plan's own. It holds the gain's interval only with the reliability a committed record
+    measured of it (`RELIABILITY`): `plan_margins`' 90 % interval on a plan of 13 weeks at the
+    status quo's budget, the setting `margin held`'s records read. Every other interval is
+    `Unfilled`, with what its record read or that none was read. The health `card`, its
+    `thresholds`, the `reconciliation`, the `choice` of the next tests, the `events` and the
+    `compute` record are read as `decision` reads them.
+
+    Raises:
+        ValueError: on a geo the panel does not have, a geo given with a plan over geos or left
+            out of a plan of one geo on a panel of several, a margin rule's plan on a panel of
+            several geos, and a threshold `HealthCard.flags` does not read.
+    """
+    thresholds = _thresholds(thresholds)
+    if isinstance(plan, GeoPlan | PooledGeoPlan):
+        if geo is not None:
+            msg = "a plan over geos names each cell's geo: it takes no geo"
+            raise ValueError(msg)
+        where = ""
+    else:
+        if isinstance(plan, MarginPlan) and len(panel.geos) != 1:
+            msg = f"a margin rule plans a panel of one geo, not of {list(panel.geos)}"
+            raise ValueError(msg)
+        if geo is None:
+            if len(panel.geos) != 1:
+                msg = f"name the geo the plan is of: the panel has {list(panel.geos)}"
+                raise ValueError(msg)
+            geo = panel.geos[0]
+        if geo not in panel.geos:
+            msg = f"the panel has no geo {geo!r}: it has {list(panel.geos)}"
+            raise ValueError(msg)
+        where = str(geo)
+    summary = _summary(plan, where)
+    return DecisionV2(
+        title=title,
+        plan=type(plan).__name__,
+        record=plan.record if isinstance(plan, MarginPlan | PooledGeoPlan) else None,
+        currency=panel.currency,
+        periods=plan.periods,
+        budget=float(plan.budget),
+        cells=summary.cells,
+        gain=summary.gain,
+        interval=summary.interval,
+        search=summary.search,
+        schedule=summary.schedule,
+        unidentified=summary.unidentified,
+        reliability=summary.reliability,
+        health=Unfilled("no health card was read") if card is None else _health(card, thresholds),
+        reconciliation=(
+            Unfilled("no contributions were reconciled")
+            if reconciliation is None
+            else reconciliation
+        ),
+        next_test=Unfilled("no set of lift tests was valued") if choice is None else _next(choice),
+        events=tuple(events),
+        compute=Unfilled("no compute was recorded") if compute is None else compute,
+    )
+
+
+_NOTHING = "spending nothing in the plan's periods, the history's carryover counted in neither"
+"""What a posterior's plan's gain is read against."""
+_REFERENCE = "the reference the plan is read against, each cell's `current`"
+"""What a plan's gain over a reference is read against."""
+_STATUS_QUO = "the status quo, each channel's mean weekly spend over the history's last 52 weeks"
+"""What a margin rule's gain is read against."""
+_NO_INTERVAL = Unfilled("the planner states no interval of its gain")
+_ONE_RATE = Unfilled("the plan spends one rate a period")
+_UNSAVED = Unfilled("the plan was saved before its search's status was recorded")
+_NOT_READ = Unfilled("the rule does not read which cells' spend never moved")
+_NO_GAIN = Unfilled("the rule claims no gain (ADR 0090)")
+_RECORDED_WEEKS = 13
+"""The weeks each plan of the benchmark's runs spans."""
+_MARGIN_COVERAGE = "margin held: the 90 % gain interval's coverage on M4's and M5's worlds"
+_FLOORED_FAILED = Unfilled(
+    "the rule's 90 % gain interval is not printed: read late on M4's and M5's records, it held "
+    "the realised gain on 3427 of 5368 worlds (0.638), against the 0.88 to 0.95 plan 28's "
+    "honest-uplift rule asks (docs/benchmark.md, evidence/results/m4_gain.json and m5_gain.json)"
+)
+_UNRECORDED = Unfilled(
+    "the rule's 90 % gain interval is not printed: no run of the benchmark recorded this setting, "
+    "so no record measured its coverage"
+)
+_UNMEASURED_FLIGHT = Unfilled(
+    "the plan's intervals over the draws are not printed: no committed record measured their "
+    "coverage"
+)
+
+
+@dataclass(frozen=True, slots=True)
+class _Summary:
+    """What a decision document reads of a plan, whatever its planner."""
+
+    cells: tuple[Cell, ...]
+    gain: Gain | Unfilled
+    interval: GainInterval | Unfilled
+    search: Search | Unfilled
+    schedule: Schedule | Unfilled
+    unidentified: Unidentified | Unfilled
+    reliability: tuple[Reliability, ...] = ()
+
+
+def _summary(
+    plan: PosteriorPlan | CvarPlan | RobustPlan | FlightPlan | GeoPlan | MarginPlan | PooledGeoPlan,
+    geo: str,
+) -> _Summary:
+    """`plan`'s cells, gain, interval, search, schedule, prior-alone cells and reliability, each
+    number the plan's own; `geo` is the geo of a plan of one."""
+    match plan:
+        case PosteriorPlan():
+            return _Summary(
+                cells=_cells(geo, plan.channels, plan.current, plan.spend),
+                gain=Gain(_NOTHING, {"plan": plan.gain, "current": plan.current_gain}),
+                interval=_NO_INTERVAL,
+                search=_search(plan.stopped, plan.limit, plan.gap),
+                schedule=_ONE_RATE,
+                unidentified=_named(geo, plan.unidentified),
+            )
+        case CvarPlan():
+            worst = f"mean over the worst {plan.level!r} share of the draws"
+            return _Summary(
+                cells=_cells(geo, plan.channels, plan.against, plan.spend),
+                gain=Gain(_REFERENCE, {worst: plan.cvar}),
+                interval=_NO_INTERVAL,
+                search=_search(plan.stopped, plan.limit, plan.gap),
+                schedule=_ONE_RATE,
+                unidentified=_named(geo, plan.unidentified),
+            )
+        case RobustPlan():
+            least = f"plan, least with each effect off by a factor up to {plan.scale!r}"
+            return _Summary(
+                cells=_cells(geo, plan.channels, plan.against, plan.spend),
+                gain=Gain(_REFERENCE, {"plan": plan.gain, least: plan.worst}),
+                interval=_NO_INTERVAL,
+                search=_search(plan.stopped, plan.limit, plan.gap),
+                schedule=_ONE_RATE,
+                unidentified=_named(geo, plan.unidentified),
+            )
+        case FlightPlan():
+            schedule, continuous, current = (float(x) for x in plan.expected)
+            return _Summary(
+                cells=_cells(geo, plan.channels, plan.current, plan.continuous),
+                gain=Gain(
+                    _NOTHING, {"schedule": schedule, "continuous": continuous, "current": current}
+                ),
+                interval=_UNMEASURED_FLIGHT,
+                search=Search(plan.stopped, plan.limit, plan.bound - plan.worth),
+                schedule=Schedule(
+                    plan.recommendation, tuple(tuple(map(float, row)) for row in plan.schedule)
+                ),
+                unidentified=_named(geo, plan.unidentified),
+            )
+        case GeoPlan():
+            return _Summary(
+                cells=tuple(
+                    Cell(str(g), str(c), float(plan.current[i, j]), float(plan.spend[i, j]))
+                    for i, g in enumerate(plan.geos)
+                    for j, c in enumerate(plan.channels)
+                ),
+                gain=Gain(_NOTHING, {"plan": plan.gain, "current": plan.current_gain}),
+                interval=_NO_INTERVAL,
+                search=_search(plan.stopped, plan.limit, plan.shortfall),
+                schedule=_ONE_RATE,
+                unidentified=Unidentified(tuple((str(g), str(c)) for g, c in plan.unidentified)),
+            )
+        case MarginPlan():
+            interval, reliability = _margin_interval(plan)
+            return _Summary(
+                cells=_cells(geo, plan.channels, plan.current, plan.spend),
+                gain=Gain(_STATUS_QUO, {"plan": plan.gain}),
+                interval=interval,
+                search=Unfilled(
+                    "the rule fills its budget along its margins at a price found by bisection: "
+                    "it reads no bound on how far its plan is from the best"
+                ),
+                schedule=_ONE_RATE,
+                unidentified=_NOT_READ,
+                reliability=reliability,
+            )
+        case PooledGeoPlan():
+            return _Summary(
+                cells=tuple(
+                    Cell(None if g is None else str(g), str(c), float(now), float(then))
+                    for (g, c), now, then in zip(plan.cells, plan.current, plan.spend, strict=True)
+                ),
+                gain=_NO_GAIN,
+                interval=_NO_GAIN,
+                search=Unfilled(
+                    "the rule fills its budget along the cells' expected worth at a price found "
+                    "by bisection: it reads no bound on how far its plan is from the best"
+                ),
+                schedule=_ONE_RATE,
+                unidentified=_NOT_READ,
+            )
+    msg = f"no decision document reads a {type(plan).__name__}"
+    raise TypeError(msg)
+
+
+def _cells(
+    geo: str, channels: Sequence[str], current: npt.ArrayLike, planned: npt.ArrayLike
+) -> tuple[Cell, ...]:
+    return tuple(
+        Cell(geo, str(c), float(now), float(then))
+        for c, now, then in zip(channels, np.asarray(current), np.asarray(planned), strict=True)
+    )
+
+
+def _named(geo: str, channels: Sequence[str]) -> Unidentified:
+    return Unidentified(tuple((geo, str(c)) for c in channels))
+
+
+def _search(stopped: str | None, limit: str | None, gap: float | None) -> Search | Unfilled:
+    if stopped is None or gap is None:
+        return _UNSAVED
+    return Search(stopped, limit, float(gap))
+
+
+def _margin_interval(plan: MarginPlan) -> tuple[GainInterval | Unfilled, tuple[Reliability, ...]]:
+    """The margin rule's gain interval and the reliability its record measured, or why it is
+    left out: `anchored floored`'s failed its record; only `margin held`'s passed, read on plans
+    of `_RECORDED_WEEKS` weeks at the status quo's budget."""
+    if plan.record == ANCHORED_FLOORED:
+        return _FLOORED_FAILED, ()
+    if plan.record != MARGIN_HELD:
+        return _UNRECORDED, ()
+    quo = plan.periods * float(plan.current.sum())
+    if plan.periods != _RECORDED_WEEKS or not math.isclose(plan.budget, quo, rel_tol=1e-9):
+        return Unfilled(
+            f"the rule's 90 % gain interval is not printed: its records measured its coverage on "
+            f"plans of {_RECORDED_WEEKS} weeks at the status quo's budget, and this plan spends "
+            f"{plan.budget!r} over {plan.periods} weeks against the status quo's {quo!r}"
+        ), ()
+    low, high = plan.interval
+    value, interval, basis = _MEASURED[_MARGIN_COVERAGE]
+    return GainInterval(GAIN_LEVEL, low, high), (
+        Reliability(_MARGIN_COVERAGE, value, interval, basis),
+    )
+
+
+def _thresholds(thresholds: Mapping[str, float] | None) -> dict[str, float]:
+    out = dict(thresholds or {})
+    unread = sorted(set(out) - set(_THRESHOLDS))
+    if unread:
+        msg = f"a health card reads the thresholds {list(_THRESHOLDS)}, not {unread}"
+        raise ValueError(msg)
+    return out
+
+
 def render(document: Factsheet | Decision) -> str:
     """`document` as plain text: its kind on the first line, then each field on a line of its own
     under its name, a nested one indented below it, an item of a tuple after a dash, an `Unfilled`
     one as `unfilled:` and its reason, and a reconciliation's periods as a table, a period a row.
     Every number is written at four significant digits, without an exponent."""
+    return "\n".join([type(document).__name__.lower(), *_lines(document, 0)]) + "\n"
+
+
+def render_v2(document: DecisionV2) -> str:
+    """`document` as plain text, as `render` writes a document: its kind on the first line, then
+    each field under its name, a schedule's period on a line of its own, its cells' spends
+    after one another."""
     return "\n".join([type(document).__name__.lower(), *_lines(document, 0)]) + "\n"
 
 
@@ -1699,6 +2159,8 @@ def _scalar(value: Any) -> str:
         return _number(value)
     if isinstance(value, dt.date):
         return value.isoformat()
+    if isinstance(value, tuple):
+        return ", ".join(_scalar(item) for item in value)
     return str(value)
 
 

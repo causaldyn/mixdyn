@@ -1,0 +1,42 @@
+decisionv2
+title: a FlightPlan by hand
+plan: FlightPlan
+record: none
+currency: EUR
+periods: 4
+budget: 411.3
+cells:
+  - geo: national
+    channel: tv
+    current: 21.25
+    planned: 14.47
+  - geo: national
+    channel: search
+    current: 30.5
+    planned: 62.23
+gain:
+  against: spending nothing in the plan's periods, the history's carryover counted in neither
+  values:
+    schedule: 461.5
+    continuous: 450.3
+    current: 499.7
+interval: unfilled: the plan's intervals over the draws are not printed: no committed record measured their coverage
+search:
+  stopped: cap
+  limit: local
+  gap: 12.97
+schedule:
+  recommendation: flighted
+  spend:
+    - 56.8, 82.4
+    - 46.49, 25.38
+    - 55.34, 44.77
+    - 68.39, 31.72
+unidentified:
+  cells: none
+reliability: none
+health: unfilled: no health card was read
+reconciliation: unfilled: no contributions were reconciled
+next_test: unfilled: no set of lift tests was valued
+events: none
+compute: unfilled: no compute was recorded
