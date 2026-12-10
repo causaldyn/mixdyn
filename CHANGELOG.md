@@ -57,6 +57,10 @@ changes a public name.
 
 ### Changed
 
+- **The lock takes causal-hybrid-control 1.6.0**, published on 2026-11-26; the floor in
+  `pyproject.toml` stays at 1.2.0. 1.6.0 deprecates `prescribe`'s rollback restart default and
+  fixes `ConformalHorizon`'s recompiles over a barrier; mixdyn calls neither. The lock of every
+  newest package on 2026-12-05 kept it.
 - **CPython 3.15 is the development default, and free-threaded 3.15t is tested.** CI's legs run
   on 3.15, `rest` runs again on 3.12, 3.13, 3.14 and 3.15t; on 3.15t polars, which ships no
   free-threaded build, is not installed and its test cases skip. The lock takes the newest
@@ -71,6 +75,28 @@ changes a public name.
 
 ### Fixed
 
+- **A count given as a NumPy integer reads as the `int` it holds.** Every public function,
+  method and class that takes a whole number, a count, a length, a period, an index or a seed,
+  refused `np.int64(13)` where it took `13`: 25 checks read `isinstance(x, int)`, three of them
+  helpers called from 51 places. One private reader, Python's `operator.index` with a bool
+  refused, now reads each at the boundary as Python's `int`, so nothing past it holds a NumPy
+  scalar: a plan's `periods`, a design's `block` or a spec's `kernel` given as a NumPy integer is
+  saved as an `int`, and a plan's gain read off one is a `float`. A bool is still refused, and
+  every refusal's message is as it was. `mixdyn.transforms.channel` handed its `length` to chc
+  unread, which set a NumPy integer as a static JAX field with a warning and took `True` as 1; it
+  reads the length the same way and refuses what chc refuses, with chc's message, and `True`.
+  `tests/test_whole_numbers.py` calls each with NumPy integers and with Python's and finds the same
+  result to the bit.
+- **A signed DLM fit given lift tests refuses fewer than 4 draws a chain before it samples.**
+  Split R-hat reads two draws a half of each chain. chc's `constrained_sample`, the sampler of a
+  fit without tests, refuses fewer; the sampler given tests did not, so 1 draw divided by zero
+  after the run, and 2 or 3 read an R-hat of NaN with NumPy's warnings. It refuses them now, with
+  chc's message.
+- **The gain record's row joiner reads each space one way** (`scripts/gain_record.py`, in the
+  repository, not the wheel). CodeQL's `py/redos` flagged its regular expression: a space of an
+  indent could be the indent's or the item's, so a long unclosed list backtracked exponentially
+  (0.0003 s at 10 rows, 0.069 s at 18). An item now starts past the indent, and `m4_gain.json`
+  and `m5_gain.json` come out byte for byte the same.
 - **The claim's reader reads as its pre-registrations state** (ADR 0104; `scorecard/`, in the
   repository, not the wheel). Holm's step-down runs over the claimed comparisons alone and names
   how many it left out; by rung, Hall's reader prints the interval it inverts, so the word, the
@@ -97,6 +123,22 @@ changes a public name.
 
 ### Documentation
 
+- **With no lift test, mixdyn does not claim S-curve worlds.** `docs/benchmark.md` publishes a
+  post hoc bound on what any rule can read from one history on family 4 at k = 0: only a router
+  that knows each world's concave twin, at α = 0.2, comes within δ of both rivals, with no slack,
+  so routing cannot recover the rung. The scope was set after the loss was read: no verdict moves,
+  and the loss stays in every table.
+- **What a schedule can gain over a constant rate, at the truth.** `docs/benchmark.md` reads, with
+  no model fitted, how much the best schedule of a quarter's budget gains over the best constant
+  rate: a feasible schedule beats the rate by more than δ on 7, 22 and 37 of 40 worlds of family
+  4's hill-2, weibull-2 and logistic-4 curves, and on none of the concave family 0's. No flighting
+  claim is made before a run of its own is pre-registered.
+- **The readers' sizes on null panels are stated, and their defaults stay.** The A/A audit,
+  rerun whole on main, came out the same in all 66 cells. `read_switchback`'s docstring states
+  that `"hac"` rejects 0.080 to 0.125 of true nulls at 5 %, and those of `read_tbr` and `read_sdid`
+  their defaults' rates over 1000 draws; ADR 0058 records why no default moves.
+- **The ADRs whose changes shipped in 0.3.0 read accepted.** 22 ADRs from 0074 to 0101 still read
+  "proposed"; each keeps its date and records its acceptance on 2026-12-05.
 - **New behaviour comes with its tests.** `CONTRIBUTING.md` states the rule the project already
   followed: a pull request that adds or changes behaviour adds its tests, and a bug fix adds a test
   that fails without the fix.
