@@ -90,6 +90,25 @@ RECORDED = {
         ),
         libc="glibc 2.43",
     ): AVX512_AMD_DIGESTS,
+    # Intel Xeon 6975P-C, GitHub's ubuntu-26.04 runners, 2026-12-10
+    Dispatch(
+        numpy="exp=X86_V4 log=X86_V4 tanh=X86_V4 expm1=X86_V4 log1p=X86_V4",
+        openblas="numpy=SkylakeX scipy=SkylakeX",
+        xla=(
+            "graniterapids amx-bf16 amx-fp16 amx-int8 amx-tile avx avx10.1 avx2 avx512bf16 "
+            "avx512bitalg avx512bw avx512cd avx512dq avx512f avx512fp16 avx512ifma avx512vbmi "
+            "avx512vbmi2 avx512vl avx512vnni avx512vpopcntdq avxvnni f16c fma sse sse2 sse3 "
+            "sse4.1 sse4.2 ssse3"
+        ),
+        libc="glibc 2.43",
+    ): {
+        "density lognormal": "fee209cc2d98615d",
+        "density normal": "475f623200f76c10",
+        "density student": "f22bbbcff9ee023f",
+        "density tanh": "a6ba081bb456a2e5",
+        "fit normal": "4b47d62d230009bc",
+        "fit tanh": "0f35765ce9d518c3",
+    },
 }
 """Each case's digest under each machine's dispatch (`dispatch.key`): the default model's density
 and gradient at Stan's 25 points of each world, and a short seeded fit's draws. A recorded key
@@ -110,8 +129,9 @@ ubuntu-26.04 runners with 2.43, which draw the same six, and GitHub's EPYC 9V74 
 differ in XLA's target, draw the Zen 3's densities and fits of their own. Under 0.12.0 the Zen 3
 also drew its digests in Ubuntu 24.04, glibc 2.39, and four Xeon keys of GitHub's runners drew
 densities and fits apart from the AMD machines'; no run under 0.12.1 has read those, so they are
-not recorded, and a Xeon runner that draws digests no key holds fails naming its key. The tanh
-curve's constant `atanh(1/2)` is a literal: glibc 2.39's `math.atanh(0.5)` is one ulp below the
+not recorded, and a Xeon runner that draws digests no key holds fails naming its key. The first
+under 0.12.1, a Xeon 6975P-C, drew six digests of its own, all apart from the AMD machines'. The
+tanh curve's constant `atanh(1/2)` is a literal: glibc 2.39's `math.atanh(0.5)` is one ulp below the
 correctly rounded value, and it moved both tanh digests there."""
 
 BEFORE_KEYS = {
