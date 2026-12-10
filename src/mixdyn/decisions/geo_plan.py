@@ -48,6 +48,8 @@ from chc.allocation import (
     National,
     ReturnOnSpendTarget,
     ReturnTarget,
+    SearchLimit,
+    SearchStatus,
     Totals,
     allocate_geos,
     budget_for_geos,
@@ -131,7 +133,9 @@ class GeoPlan:
     0 where it does not bind. A national channel's price is its national spend's over the plan.
     `unidentified` names each cell, `(geo, channel)` in the panel's order, the plan moves off its
     current spend whose spend the panel flags as never moving in that geo or in every geo
-    (`IssueCode.CONSTANT`).
+    (`IssueCode.CONSTANT`). `stopped` and `limit` are `chc.allocation.GeoAllocation`'s: whether
+    the search's gap, `shortfall`, closed to its tolerance or the search stopped at the limit
+    `limit` names; each None in a plan saved before they were recorded.
     """
 
     geos: tuple[Geo, ...]
@@ -147,6 +151,8 @@ class GeoPlan:
     geo_prices: Mapping[Geo, float]
     channel_prices: Mapping[Channel, float]
     unidentified: tuple[tuple[Geo, Channel], ...] = ()
+    stopped: SearchStatus | None = None
+    limit: SearchLimit | None = None
 
     @property
     def return_on_spend(self) -> float:
@@ -249,6 +255,8 @@ def plan_geos(
                 _cell_most(upper[g], channels, limits.national),
             )
         ),
+        stopped=plan.stopped,
+        limit=plan.limit,
     )
 
 
