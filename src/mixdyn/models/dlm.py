@@ -58,6 +58,7 @@ from chc.dlm import (
 )
 from scipy import stats
 
+from mixdyn._whole import whole
 from mixdyn.data.panel import calendar
 from mixdyn.models.dlm_lift import Lifted, lift_reading, lifted, signed_sample
 from mixdyn.transforms.saturation import Transform
@@ -261,9 +262,11 @@ class DlmFit:
                 other than the last with a signed effect or tests, or JAX in single precision.
         """
         periods = self.dates.size
-        if isinstance(at, bool) or not isinstance(at, int) or not -periods <= at < periods:
+        period = whole(at)
+        if period is None or not -periods <= period < periods:
             msg = f"at must be a period of the fit's {periods}, from {-periods} to {periods - 1}"
             raise ValueError(msg)
+        at = period
         media = _media(self.spec)
         last = at % periods == periods - 1
         if self.signed is not None and last:
@@ -628,9 +631,11 @@ def forecast_draws(
             whose variance moves over the horizon where a draw holds the last period's; or what
             `forecast_dlm` refuses of `horizon` and `plan`.
     """
-    if isinstance(draws, bool) or not isinstance(draws, int) or draws < 1:
+    count = whole(draws)
+    if count is None or count < 1:
         msg = f"draws must be a positive integer, got {draws!r}"
         raise ValueError(msg)
+    draws = count
     _drawable(fit)
     x = _planned(fit, horizon, plan)
     _, kpi, held, tried = _carried(fit, x, draws, np.random.default_rng(seed))
@@ -671,7 +676,8 @@ def _planned(fit: DlmFit, horizon: int, plan: Mapping[str, npt.ArrayLike]) -> _A
     Raises:
         ValueError: what `forecast_dlm` refuses of `horizon` and `plan`.
     """
-    if isinstance(horizon, bool) or not isinstance(horizon, int) or horizon < 1:
+    count = whole(horizon)
+    if count is None or count < 1:
         msg = f"horizon must be a positive integer, got {horizon!r}"
         raise ValueError(msg)
     columns = [e.column for e in fit.spec.effects]

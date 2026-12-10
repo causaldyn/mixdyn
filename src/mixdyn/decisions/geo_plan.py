@@ -55,6 +55,7 @@ from chc.allocation import (
     budget_for_geos,
 )
 
+from mixdyn._whole import whole
 from mixdyn.decisions.posterior import _unidentified
 
 if TYPE_CHECKING:
@@ -195,6 +196,7 @@ def plan_geos(
     cells = _cells(responses, geos, channels)
     lower, upper = _boxes(limits.cells, geos, channels, panel.national.keys())
     history = np.transpose(panel.spend, (1, 0, 2))
+    periods = _periods(periods)
     current = _current(panel, periods)
     geo_totals = _totals(limits.geos, geos, "geo")
     channel_totals = _totals(limits.channels, channels, "channel")
@@ -295,9 +297,7 @@ def plan_mixture(
     if low.shape != (len(cells),) or high.shape != low.shape:
         msg = f"the bounds are ({len(cells)},) each, a cell's, not {low.shape} and {high.shape}"
         raise ValueError(msg)
-    if isinstance(periods, bool) or not isinstance(periods, int) or periods < 1:
-        msg = f"periods must be a whole number of periods, at least 1, got {periods!r}"
-        raise ValueError(msg)
+    periods = _periods(periods)
     rate = float(budget) / float(periods)
     slack = FEASIBLE * abs(rate)
     if (
@@ -450,12 +450,17 @@ def _grid(geos: Sequence[Geo], channels: Sequence[Channel]) -> list[tuple[Geo, C
     return [(g, c) for g in geos for c in channels]
 
 
+def _periods(periods: int) -> int:
+    count = whole(periods)
+    if count is None or count < 1:
+        msg = f"periods must be a whole number of periods, at least 1, got {periods!r}"
+        raise ValueError(msg)
+    return count
+
+
 def _current(panel: MediaPanel, periods: int) -> _Array:
     """Each cell's mean spend a period over the panel's last `periods` observed periods, or over
     all of them where it has fewer."""
-    if isinstance(periods, bool) or not isinstance(periods, int) or periods < 1:
-        msg = f"periods must be a whole number of periods, at least 1, got {periods!r}"
-        raise ValueError(msg)
     observed = ~panel.filled[:, -periods:]
     counts = observed.sum(axis=1)
     if not counts.all():

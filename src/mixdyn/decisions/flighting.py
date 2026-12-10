@@ -32,6 +32,7 @@ import numpy as np
 import numpy.typing as npt
 from chc.allocation import SearchLimit, SearchStatus, allocate
 
+from mixdyn._whole import whole
 from mixdyn.decisions._quantile import weighted_quantiles
 from mixdyn.decisions.posterior import (
     Readings,
@@ -138,7 +139,7 @@ def plan_flighting(
             "periods, each period's spend free within its range; pass the total"
         )
         raise ValueError(msg)
-    history, lower, upper = _inputs(panel, geo, readings, periods, limits)
+    history, lower, upper, periods = _inputs(panel, geo, readings, periods, limits)
     budget = _spendable(budget, periods, lower, upper)
     level = float(level)
     if not 0.0 < level < 1.0:
@@ -174,7 +175,7 @@ def plan_flighting(
         channels=readings.channels,
         periods=periods,
         budget=budget,
-        reading=reading,
+        reading="median" if reading == "median" else s,
         level=level,
         schedule=schedule,
         continuous=rate,
@@ -225,10 +226,11 @@ def _planned(readings: Readings, reading: str | int) -> tuple[Readings, int]:
             length=readings.length,
         )
         return one, 0
-    if isinstance(reading, bool) or not isinstance(reading, int) or not 0 <= reading < draws:
+    index = whole(reading)
+    if index is None or not 0 <= index < draws:
         msg = f"reading={reading!r} is neither 'median' nor a draw's index in [0, {draws})"
         raise ValueError(msg)
-    return readings, reading
+    return readings, index
 
 
 def _quantile(values: _Array, weights: _Array, share: float) -> float:

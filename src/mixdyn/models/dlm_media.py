@@ -30,6 +30,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 from scipy import special
 
+from mixdyn._whole import whole
 from mixdyn.models.bayes_mmm import TanhCurve
 from mixdyn.models.dlm import _filter, _media
 from mixdyn.models.dlm_choice import DlmChoice, _edges, _ends, _kept_fit, _warn, within
@@ -119,9 +120,11 @@ class TransformGrid:
         Raises:
             ValueError: on a level that is not a whole number at or above 0.
         """
-        if isinstance(level, bool) or not isinstance(level, int) or level < 0:
+        count = whole(level)
+        if count is None or count < 0:
             msg = f"level must be a whole number at or above 0, got {level!r}"
             raise ValueError(msg)
+        level = count
         return TransformGrid(
             _subdivide(self.retentions, level, geometric=False),
             _subdivide(self.half_saturations, level, geometric=True),
@@ -316,17 +319,20 @@ def search_media(
             `mixdyn.models.dlm_lift` refuses.
         RuntimeError: on a fitted spec's sampler that stops from every seed it starts from.
     """
-    if isinstance(refinements, bool) or not isinstance(refinements, int) or refinements < 0:
+    count = whole(refinements)
+    if count is None or count < 0:
         msg = f"refinements must be a whole number at or above 0, got {refinements!r}"
         raise ValueError(msg)
+    refinements = count
     if not 0.0 < level < 1.0:
         msg = f"level must lie in (0, 1), got {level}"
         raise ValueError(msg)
-    if fitted is not None and (
-        isinstance(fitted, bool) or not isinstance(fitted, int) or fitted < 1
-    ):
-        msg = f"fitted must be a whole number at or above 1, got {fitted!r}"
-        raise ValueError(msg)
+    if fitted is not None:
+        count = whole(fitted)
+        if count is None or count < 1:
+            msg = f"fitted must be a whole number at or above 1, got {fitted!r}"
+            raise ValueError(msg)
+        fitted = count
     if half_saturation_prior is not None and not 0.0 < half_saturation_prior < math.inf:
         msg = f"a prior's scale must be positive and finite, got {half_saturation_prior!r}"
         raise ValueError(msg)

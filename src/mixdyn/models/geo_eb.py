@@ -74,6 +74,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import numpy.typing as npt
 
+from mixdyn._whole import whole
 from mixdyn.data import Allotment
 from mixdyn.models.margin_mmm import adstock
 
@@ -310,7 +311,7 @@ class _Model:
     def __init__(
         self, panel: MediaPanel, estimates: Mapping[str, Sequence[LiftEstimate]], length: int
     ) -> None:
-        _check(panel, length)
+        length = _check(panel, length)
         population = np.asarray(panel.population, dtype=float)
         spend = np.asarray(panel.spend, dtype=float)
         sales = np.asarray(panel.kpi, dtype=float)
@@ -558,7 +559,7 @@ class _Model:
         )
 
 
-def _check(panel: MediaPanel, length: int) -> None:
+def _check(panel: MediaPanel, length: int) -> int:
     if panel.population is None:
         msg = "the model over geos reads each geo's share of the population, and the panel has none"
         raise ValueError(msg)
@@ -575,9 +576,11 @@ def _check(panel: MediaPanel, length: int) -> None:
     if split:
         msg = f"the channels {split} are split over the geos other than by population"
         raise ValueError(msg)
-    if isinstance(length, bool) or not isinstance(length, int) or length < 1:
+    count = whole(length)
+    if count is None or count < 1:
         msg = f"a kernel is a whole number of weeks, at least 1, not {length!r}"
         raise ValueError(msg)
+    length = count
     weeks = panel.dates.size - length + 1
     if weeks - NUISANCE - len(panel.channels) < 1:
         msg = (
@@ -585,6 +588,7 @@ def _check(panel: MediaPanel, length: int) -> None:
             f" freedom for {NUISANCE} nuisance columns and {len(panel.channels)} channels"
         )
         raise ValueError(msg)
+    return length
 
 
 def _identified(panel: MediaPanel, whole: _Array, left: _Array) -> None:
