@@ -596,3 +596,30 @@ def test_the_signed_sampler_given_a_test_is_the_posterior_given_it_truncated_to_
     assert blind.signed is not None
     moved = blind.signed.pooled.states[:, 16:20, 1].mean() - draws.states[:, 16:20, 1].mean()
     assert abs(moved) > 0.05
+
+
+@pytest.mark.parametrize("draws", [1, 2, 3])
+@pytest.mark.parametrize("tested", [False, True], ids=["without tests", "with a test"])
+def test_a_signed_fit_refuses_too_few_draws_before_it_samples(draws: int, tested: bool) -> None:
+    """Split R-hat reads two draws a half of each chain, so a signed fit needs 4 draws a chain,
+    with tests as without: CHC's sampler refuses fewer, and the sampler given tests did not, so 1
+    draw divided by zero after the run and 2 or 3 read an R-hat of NaN."""
+    data = small()
+    estimates = small_lifts(data) if tested else None
+    refusal = f"draws must be an integer of at least 4, two a half for split R-hat, got {draws}$"
+    with pytest.raises(ValueError, match=refusal):
+        fit_dlm(data, NATIONAL, small_spec(), draws=draws, seed=2, estimates=estimates)
+
+
+def test_the_fewest_draws_a_signed_fit_takes_decompose_one_at_a_time() -> None:
+    """A signed fit given a test at the least of 4 draws a chain holds 16, and its decomposition
+    reads any number of them from 1, each draw's components adding up to its total."""
+    data = small()
+    fit = fit_dlm(data, NATIONAL, small_spec(), draws=4, seed=2, estimates=small_lifts(data))
+    assert fit.signed is not None
+    assert fit.signed.pooled.states.shape[0] == 16
+    one = decompose_dlm(fit, draws=1, seed=3).draws
+    assert one.total().shape == (1, data.dates.size)
+    assert one.base is not None
+    parts = one.base + sum(one.contributions.values())
+    np.testing.assert_allclose(one.total(), parts, rtol=1e-12, atol=0.0)

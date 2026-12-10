@@ -439,8 +439,9 @@ def fit_dlm(
     """Filter and smooth one geo of `panel` through the model `spec` describes.
 
     `prior` is on the state in the order of `spec.blocks()`; by default it is `vague_prior`'s.
-    With a signed effect, four chains of `draws` each, after as many of warm-up, are drawn from
-    the posterior truncated to the signs from `seed`; `draws` and `seed` are not read otherwise.
+    With a signed effect, four chains of `draws` each, at least 4, after as many of warm-up, are
+    drawn from the posterior truncated to the signs from `seed`; `draws` and `seed` are not read
+    otherwise.
 
     `estimates`, each channel's lift tests, each placed by its readout's `end`, condition the
     posterior on their lifts as `mixdyn.models.dlm_lift` reads them; with a signed effect a test
@@ -452,8 +453,8 @@ def fit_dlm(
 
     Raises:
         ValueError: on what `mixdyn.models.dlm_lift.lift_reading` and `lifted` refuse of the
-            estimates, a test of a channel not held to its sign in a signed fit, and a lever in a
-            model without a trend.
+            estimates, a test of a channel not held to its sign in a signed fit, a lever in a
+            model without a trend, and with a signed effect `draws` below 4.
     """
     y, x = _series(panel, geo, spec)
     baselines = _baselines(panel, spec)

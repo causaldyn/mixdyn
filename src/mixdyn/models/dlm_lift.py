@@ -56,6 +56,8 @@ from chc.dlm import (
 )
 from scipy import linalg, special
 
+from mixdyn._whole import whole
+
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
@@ -351,11 +353,17 @@ def signed_sample(
     With `reading` None, the sampler is CHC's, draw for draw.
 
     Raises:
-        ValueError: on a test of a coefficient that is not held to a sign; what
-            `chc.dlm.constrained_sample` refuses is the caller's to have refused, as `DlmSpec`
-            does.
+        ValueError: on `draws` not a whole number of at least 4, two a half of each chain for
+            split R-hat, as `chc.dlm.constrained_sample` refuses them; on a test of a coefficient
+            that is not held to a sign; what else `chc.dlm.constrained_sample` refuses is the
+            caller's to have refused, as `DlmSpec` does.
         RuntimeError: on a trajectory that meets more walls than CHC's cap.
     """
+    count = whole(draws)
+    if count is None or count < 4:
+        msg = f"draws must be an integer of at least 4, two a half for split R-hat, got {draws!r}"
+        raise ValueError(msg)
+    draws = count
     model = fit.model
     s = _structure(model)
     constrained = {
