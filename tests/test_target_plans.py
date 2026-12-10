@@ -512,8 +512,9 @@ def test_the_most_budget_on_spend_is_a_brute_forces_on_s_shaped_means(
     total = least + at * (most - least)
     value = _best_split(rates, means, total) - charge * total
     idle = value - 1e-9 * max(1.0, abs(value))
-    spend = _on_spend(rates, means, idle, charge)
-    assert spend is not None
+    found = _on_spend(rates, means, idle, charge)
+    assert found is not None
+    spend, _ = found
     best = _most_total(rates, means, idle, charge)
     assert best >= total - 1e-12 * most
     assert spend.sum() == pytest.approx(best, rel=0.0, abs=1e-9 * most)
@@ -547,7 +548,8 @@ def test_a_charged_boxs_fill_bounds_every_split_in_the_box_and_the_search_finds_
     of totals the box can spend: the fill down the box's envelopes at its best total in the
     stretch, less the charge, is at least every split's worth less the charge in the box with its
     total in the stretch. Over the whole grids, the search's plan is the brute force's best to
-    `2e-9` of it, and its total is in the stretch."""
+    `2e-9` of it, and its total is in the stretch; the search closes, and the gap it states, its
+    bound left over its plan's worth, is at least how far the plan is from the best."""
     rates, means = case
     channels, grid = rates.shape
     charge = data.draw(st.floats(0.0, 1.0)) * float(np.max(np.diff(means) / np.diff(rates)))
@@ -574,7 +576,9 @@ def test_a_charged_boxs_fill_bounds_every_split_in_the_box_and_the_search_finds_
     )
     assert top >= best - 1e-12 * max(1.0, abs(best))
     least, most = stretch(float(rates[:, 0].sum()), float(rates[:, -1].sum()))
-    spend, worth = _searched(rates, means, least, most, charge, {})
+    spend, worth, search = _searched(rates, means, least, most, charge, {})
     best = _charged_best(list(rates), list(means), charge, least, most)
+    assert (search.stopped, search.limit) == ("closed", None)
+    assert worth + search.gap >= best - 1e-12 * max(1.0, abs(best))
     assert least - 1e-12 * max(1.0, most) <= spend.sum() <= most + 1e-12 * max(1.0, most)
     assert best - 2e-9 * max(1.0, abs(best)) <= worth <= best + 1e-12 * max(1.0, abs(best))

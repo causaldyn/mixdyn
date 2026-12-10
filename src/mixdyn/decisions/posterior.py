@@ -92,6 +92,8 @@ from chc.allocation import (
     MarginalReturnTarget,
     ReturnOnSpendTarget,
     ReturnTarget,
+    SearchLimit,
+    SearchStatus,
     cvar_allocate,
 )
 
@@ -124,6 +126,19 @@ _KEPT = 1e-12
 """How near a robust plan's spend, over its range's most, is to the reference's that it keeps."""
 _SPAN = 1e-12
 """The share of the most the ranges spend to which a return-on-spend target's budget is found."""
+
+
+@dataclass(frozen=True, slots=True)
+class _Search:
+    """How a search of boxes stopped, as `PosteriorPlan` reads it: `stopped`, `limit` and `gap`."""
+
+    stopped: SearchStatus
+    limit: SearchLimit | None
+    gap: float
+
+
+_EXACT = _Search("closed", None, 0.0)
+"""The status of a plan read exactly on the interpolants, with no search."""
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -258,6 +273,13 @@ class PosteriorPlan:
     spends across each channel's range its mean worth was read at. `unidentified` names each
     channel the plan moves off its current spend whose spend the panel flags as never moving in
     the geo (`IssueCode.CONSTANT`), its worth there read from its prior alone.
+
+    `stopped`, `limit` and `gap` are the search's, on the grid's interpolants of the means:
+    `"closed"` where no box's bound is above the plan's worth by more than a share `1e-9` of the
+    first box's, `"cap"` where it stopped at its 500 boxes, `limit` then `"max_boxes"` and else
+    None; `gap` the largest bound left over the plan's worth there, less the charge on a goal's
+    budget, in the KPI's units. A marginal return target's plan is exact on the interpolants: its
+    gap is 0. Each is None in a plan saved before the search's status was recorded.
     """
 
     channels: tuple[Channel, ...]
@@ -269,6 +291,9 @@ class PosteriorPlan:
     current_gain: float
     grid: int
     unidentified: tuple[Channel, ...] = ()
+    stopped: SearchStatus | None = None
+    limit: SearchLimit | None = None
+    gap: float | None = None
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -283,7 +308,10 @@ class CvarPlan:
     `level` share of `gain`, never below 0, the reference's own; no split within the ranges that
     spends the budget has a `cvar` above `bound`. `unidentified` names each channel the plan moves
     off the reference whose spend the panel flags as never moving in the geo
-    (`IssueCode.CONSTANT`), its worth there read from its prior alone.
+    (`IssueCode.CONSTANT`), its worth there read from its prior alone. `stopped`, `limit` and
+    `gap` are `chc.allocation.CvarAllocation`'s: whether `bound - cvar` closed to the search's
+    tolerance or the search stopped at a limit, which `limit` names, and that gap; each None in a
+    plan saved before they were recorded.
     """
 
     channels: tuple[Channel, ...]
@@ -296,6 +324,9 @@ class CvarPlan:
     cvar: float
     bound: float
     unidentified: tuple[Channel, ...] = ()
+    stopped: SearchStatus | None = None
+    limit: SearchLimit | None = None
+    gap: float | None = None
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -332,6 +363,8 @@ class RobustPlan:
     interpolants at `grid` spends across each channel's range, the reference's spend one of them.
     `unidentified` names each channel the plan moves off the reference whose spend the panel flags
     as never moving in the geo (`IssueCode.CONSTANT`), its worth there read from its prior alone.
+    `stopped`, `limit` and `gap` are the search's on the counted interpolants, as
+    `PosteriorPlan`'s are on the means'; each None in a plan saved before they were recorded.
     """
 
     channels: tuple[Channel, ...]
@@ -344,6 +377,9 @@ class RobustPlan:
     worst: float
     grid: int
     unidentified: tuple[Channel, ...] = ()
+    stopped: SearchStatus | None = None
+    limit: SearchLimit | None = None
+    gap: float | None = None
 
 
 def breakdown(gains: npt.ArrayLike) -> _Array:
@@ -546,14 +582,14 @@ def plan_posterior(
     means = _mean_worths(history, readings, periods, rates)
     match budget:
         case MarginalReturnTarget():
-            spend = _marginal(rates, means, periods * per_unit)
+            spend, search = _marginal(rates, means, periods * per_unit), _EXACT
             budget = periods * float(spend.sum())
         case ReturnOnSpendTarget():
             idle = float(
                 _mean_worths(history, readings, periods, np.zeros((rates.shape[0], 1))).sum()
             )
-            spend = _on_spend(rates, means, idle, periods * per_unit)
-            if spend is None:
+            found = _on_spend(rates, means, idle, periods * per_unit)
+            if found is None:
                 peak = _searched(
                     rates, means, rates[:, 0].sum(), rates[:, -1].sum(), periods * per_unit, {}
                 )
@@ -563,9 +599,11 @@ def plan_posterior(
                     f"{peak[1] - idle:.6g}, at a budget of {periods * float(peak[0].sum()):.6g}"
                 )
                 raise ValueError(msg)
+            spend, search = found
             budget = periods * float(spend.sum())
         case _:
-            spend = _allocated(rates, means, budget / periods)
+            rate = budget / periods
+            spend, _, search = _searched(rates, means, rate, rate, 0.0, {})
     at = np.column_stack([spend, current, np.zeros(spend.size)])
     worth = _mean_worths(history, readings, periods, at)
     return PosteriorPlan(
@@ -578,6 +616,9 @@ def plan_posterior(
         current_gain=float(np.sum(worth[:, 1] - worth[:, 2])),
         grid=grid,
         unidentified=_unidentified(panel, geo, readings.channels, spend, current, upper),
+        stopped=search.stopped,
+        limit=search.limit,
+        gap=search.gap,
     )
 
 
@@ -634,6 +675,9 @@ def plan_cvar(
         cvar=float(allocation.cvar),
         bound=float(allocation.bound),
         unidentified=_unidentified(panel, geo, readings.channels, spend, reference, upper),
+        stopped=allocation.stopped,
+        limit=allocation.limit,
+        gap=float(allocation.gap),
     )
 
 
@@ -734,7 +778,8 @@ def plan_robust(
     base = _mean_worths(history, readings, periods, reference[:, None])
     change = means - base
     counted = means if scale == 1.0 else np.where(change >= 0.0, change / scale, change * scale)
-    spend = _allocated(rates, counted, budget / periods)
+    rate = budget / periods
+    spend, _, search = _searched(rates, counted, rate, rate, 0.0, {})
     if np.all(np.abs(spend - reference) <= _KEPT * np.maximum(upper, 1.0)):
         # the fill adds its runs up from each channel's least, off the reference's spend by a
         # rounding that would read as a gain no channel's loss offsets
@@ -753,6 +798,9 @@ def plan_robust(
         worst=float(np.where(gained >= 0.0, gained / scale, gained * scale).sum()),
         grid=grid,
         unidentified=_unidentified(panel, geo, readings.channels, spend, reference, upper),
+        stopped=search.stopped,
+        limit=search.limit,
+        gap=search.gap,
     )
 
 
@@ -1086,10 +1134,13 @@ def _marginal(rates: _Array, means: _Array, charge: float) -> _Array:
     return rates[np.arange(rates.shape[0]), best]
 
 
-def _on_spend(rates: _Array, means: _Array, idle: float, charge: float) -> _Array | None:
+def _on_spend(
+    rates: _Array, means: _Array, idle: float, charge: float
+) -> tuple[_Array, _Search] | None:
     """The spend a period of the most total whose best plan's worth on the interpolants less
     `charge` a unit of the total is at least `idle`, the worth of spending nothing, to a share
-    `_SPAN` of the grids' most total; None where no total within the grids reaches it.
+    `_SPAN` of the grids' most total, and how the search that found it stopped; None where no
+    total within the grids reaches it.
 
     Past the plan of the most worth less the charge, the stretch to the grids' most total is
     halved: its upper half is searched for the plan of the most worth less the charge with its
@@ -1097,21 +1148,21 @@ def _on_spend(rates: _Array, means: _Array, idle: float, charge: float) -> _Arra
     lower half. Every total past the stretch was shown short, so its start is the last crossing."""
     hulls: dict[tuple[int, int, int], _Stretches] = {}
     most = float(rates[:, -1].sum())
-    spend, worth = _searched(rates, means, most, most, charge, hulls)
+    spend, worth, search = _searched(rates, means, most, most, charge, hulls)
     if worth >= idle:
-        return spend
-    spend, worth = _searched(rates, means, float(rates[:, 0].sum()), most, charge, hulls)
+        return spend, search
+    spend, worth, search = _searched(rates, means, float(rates[:, 0].sum()), most, charge, hulls)
     if worth < idle:
         return None
     low, high = float(spend.sum()), most
     while high - low > _SPAN * most:
         middle = (low + high) / 2.0
-        found, worth = _searched(rates, means, middle, high, charge, hulls)
+        found, worth, status = _searched(rates, means, middle, high, charge, hulls)
         if worth >= idle:
-            spend, low = found, float(found.sum())
+            spend, search, low = found, status, float(found.sum())
         else:
             high = middle
-    return spend
+    return spend, search
 
 
 def _searched(
@@ -1121,10 +1172,12 @@ def _searched(
     most: float,
     charge: float,
     hulls: dict[tuple[int, int, int], _Stretches],
-) -> tuple[_Array, float]:
+) -> tuple[_Array, float, _Search]:
     """The spend a period, each channel's on its grid `rates`, whose total is within `[least,
     most]`, for the most worth on the interpolants of the channels' `means` at `rates` less
-    `charge` a unit of the total, to a share `_GAP` of the bound; and that worth less the charge.
+    `charge` a unit of the total, to a share `_GAP` of the bound; that worth less the charge; and
+    how the search stopped, its gap the largest bound of a box left, on the heap or set aside
+    within the tolerance, over that worth.
 
     A box of each channel's grid points is bounded by `_charged`'s worth down the envelopes of its
     points, and the fill's spend, read on the interpolants, is a plan. The box of the largest bound
@@ -1138,7 +1191,8 @@ def _searched(
     best, worth = spend, _interpolated(rates, means, spend) - charge * spend.sum()
     tolerance = _GAP * abs(top)
     heap = [(-top, 0, first, spend, stop)]
-    boxes = 1
+    boxes, kept = 1, -math.inf
+    stopped: SearchStatus = "closed"
     while heap and -heap[0][0] - worth > tolerance:
         if boxes >= _BOXES:
             log.warning(
@@ -1149,9 +1203,11 @@ def _searched(
                 -heap[0][0],
                 extra={"boxes": boxes, "worth": worth, "bound": -heap[0][0]},
             )
+            stopped = "cap"
             break
-        _, _, box, spend, stop = heapq.heappop(heap)
+        bound, _, box, spend, stop = heapq.heappop(heap)
         if stop is None:  # its bound is its plan's worth but for rounding
+            kept = max(kept, -bound)
             continue
         c, a, b = stop
         cut = int(np.clip(np.searchsorted(rates[c], spend[c]), a + 1, b - 1))
@@ -1168,7 +1224,11 @@ def _searched(
                 best, worth = spend, value
             if top - worth > tolerance:
                 heapq.heappush(heap, (-top, boxes, child, spend, stop))
-    return best, worth
+            else:
+                kept = max(kept, top)
+    left = max(-heap[0][0], kept) if heap else kept
+    limit: SearchLimit | None = "max_boxes" if stopped == "cap" else None
+    return best, worth, _Search(stopped, limit, left - worth)
 
 
 def _charged(
