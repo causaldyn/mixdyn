@@ -1,7 +1,9 @@
 # 0072. A model's factsheet and the decision on one page
 
 Status: accepted, 2026-11-06; amended 2026-11-07: the decision names the channels its plan moves on
-their prior alone, at version 1 before the first release; the builders of the other engines (below)
+their prior alone, at version 1 before the first release; the builders of the other engines (below);
+amended 2026-12-10 by ADR 0105: every planner's plan has a decision document, version 2, that
+states only the reliability a committed record measured; version 1 reads as before
 
 ## Context
 

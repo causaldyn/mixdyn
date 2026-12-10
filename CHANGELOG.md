@@ -9,6 +9,25 @@ changes a public name.
 
 ### Added
 
+- **Every planner's plan has a decision document that states only measured reliability**
+  (ADR 0105). `mixdyn.api.decision_v2` reads a plan of `plan_posterior`, `plan_cvar`,
+  `plan_robust`, `plan_flighting`, `plan_geos`, `plan_margins`, `plan_anchored_margins` or
+  `plan_pooled_geos` into the schema `"mixdyn.decision"` version 2 (`DECISION_V2`, `DecisionV2`),
+  and `render_v2` writes its page. The document holds the plan's cells, its gain as the planner
+  reads it, its search's status, a flighted plan's schedule and the cells moved on their prior
+  alone, every number the plan's own. Its `reliability` list holds only entries `RELIABILITY`
+  registers, each with the committed records that measured it. One entered: `margin held`'s 90 %
+  gain interval covered the realised gain on 5374 of 6088 of M4's and M5's worlds (0.883), on plans
+  of 13 weeks at the status quo's budget. `anchored floored`'s interval, which covered 0.638, is
+  not printed, and its page says why; so are the stated chance of beating the status quo, for
+  which no criterion was fixed before it was read, and every interval no record measured. The
+  version 1 names are unchanged, and `DECISION` still reads version 1 documents.
+- **A plan's search states how it stopped.** `PosteriorPlan` and `RobustPlan` record `stopped`,
+  `limit` and `gap`: their search of boxes stopping at its cap was a log warning alone. `CvarPlan`
+  records chc's `stopped`, `limit` and `gap`, and `GeoPlan` its `stopped` and `limit`. A plan saved
+  before reads them as None.
+- **`mixdyn.inference.health` is public**, so `SKILL.md`, whose report is now the decision
+  document, imports public names only; `tests/test_skill.py` checks every import.
 - **The claim planners' stated gain is read against the realised gain** on M4's and M5's records,
   by plan 28's honest-uplift criterion, fixed on 2026-10-03 and read late with no threshold tuned.
   `scripts/gain_record.py` writes each claim arm's `uplift`, `covered` and stated gain over its

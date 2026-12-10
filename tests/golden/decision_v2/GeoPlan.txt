@@ -1,0 +1,44 @@
+decisionv2
+title: a GeoPlan by hand
+plan: GeoPlan
+record: none
+currency: EUR
+periods: 4
+budget: 740.3
+cells:
+  - geo: north
+    channel: tv
+    current: 40.83
+    planned: 37.38
+  - geo: north
+    channel: search
+    current: 47.11
+    planned: 18.34
+  - geo: south
+    channel: tv
+    current: 32.87
+    planned: 64.25
+  - geo: south
+    channel: search
+    current: 73.2
+    planned: 16.29
+gain:
+  against: spending nothing in the plan's periods, the history's carryover counted in neither
+  values:
+    plan: 876.5
+    current: 883.5
+interval: unfilled: the planner states no interval of its gain
+search:
+  stopped: closed
+  limit: none
+  gap: 0.0000004854
+schedule: unfilled: the plan spends one rate a period
+unidentified:
+  cells:
+    - south, tv
+reliability: none
+health: unfilled: no health card was read
+reconciliation: unfilled: no contributions were reconciled
+next_test: unfilled: no set of lift tests was valued
+events: none
+compute: unfilled: no compute was recorded

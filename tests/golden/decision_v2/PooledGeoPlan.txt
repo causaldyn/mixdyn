@@ -1,0 +1,31 @@
+decisionv2
+title: a PooledGeoPlan by hand
+plan: PooledGeoPlan
+record: geo eb
+currency: EUR
+periods: 13
+budget: 1262
+cells:
+  - geo: north
+    channel: tv
+    current: 21.37
+    planned: 18.14
+  - geo: south
+    channel: tv
+    current: 46.18
+    planned: 43.62
+  - geo: none
+    channel: search
+    current: 13.51
+    planned: 82.9
+gain: unfilled: the rule claims no gain (ADR 0090)
+interval: unfilled: the rule claims no gain (ADR 0090)
+search: unfilled: the rule fills its budget along the cells' expected worth at a price found by bisection: it reads no bound on how far its plan is from the best
+schedule: unfilled: the plan spends one rate a period
+unidentified: unfilled: the rule does not read which cells' spend never moved
+reliability: none
+health: unfilled: no health card was read
+reconciliation: unfilled: no contributions were reconciled
+next_test: unfilled: no set of lift tests was valued
+events: none
+compute: unfilled: no compute was recorded

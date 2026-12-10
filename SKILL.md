@@ -63,7 +63,7 @@ return prior a buyer can state. Its defaults are four chains of 1000 draws after
 the example draws fewer to stay short.
 
 ```python
-from mixdyn.models.bayes_mmm import BayesMedia, BayesSpec, fit_bayes
+from mixdyn.models import BayesMedia, BayesSpec, fit_bayes
 
 spec = BayesSpec((BayesMedia("tv"), BayesMedia("search")))
 fit = fit_bayes(panel, NATIONAL, spec, seed=0, chains=2, warmup=300, draws=300)
@@ -78,7 +78,7 @@ total, the probability of a negative baseline, and how far each channel's return
 prior. Its thresholds are the caller's; Meridian's model reviewer reads the three below.
 
 ```python
-from mixdyn.inference.diagnostics import health
+from mixdyn.inference import health
 
 card = health(fit, panel, NATIONAL, seed=0, prior_draws=1000)
 flags = card.flags(max_rhat=1.2, min_ppp=0.05, max_negative_baseline=0.2)
@@ -141,25 +141,38 @@ sits on is reported as binding, since the data would move the plan past it.
 
 ## 6. Report
 
+The report is the plan's decision document (ADR 0105): its cells, its gain as the planner reads
+it, its search's status, the health card at the thresholds named, and only the reliability a
+committed record measured. It is a page to read and a JSON document to keep.
+
 ```python
-report = {
-    "panel warnings": [str(issue.code) for issue in panel.issues],
-    "health card": flags,
-    "tests read": [e.estimand for e in estimands(panel, tests)],
-    "plan, a week": {c: round(float(s), 1) for c, s in zip(plan.channels, plan.spend, strict=True)},
-    "approved": bool(tests),
-}
-print(report)
+from mixdyn.api import DECISION_V2, decision_v2, dumps, render_v2
+
+approved = bool(tests)
+report = decision_v2(
+    panel,
+    plan,
+    title="the next quarter's plan" + ("" if approved else ", a candidate to test"),
+    card=card,
+    thresholds={"max_rhat": 1.2, "min_ppp": 0.05, "max_negative_baseline": 0.2},
+)
+print(render_v2(report))
+for issue in panel.issues:
+    print("panel warning:", issue.code.value, issue.message)
+for estimand in estimands(panel, tests):
+    print("test read:", estimand.estimand)
+document = dumps(report, DECISION_V2)
 ```
 
 **Gate: the claims.** The report says what the engine measured and no more:
 
-- the plan's gain over the plan in place as the posterior reads it, with its interval (for the
-  no-test plan, `plan.cvar` is the mean gain in the worst tenth of the draws);
+- the plan's gain over the plan in place as the planner reads it (for the no-test plan, the mean
+  gain in the worst tenth of the draws); an interval or a reliability only where the document
+  prints one, since it prints none that a committed record did not measure;
 - the health card's cells at the thresholds named, and every panel warning;
-- `"approved": False` unless a test the fit read stands behind the returns the plan moves money
-  on. Without one, the plan is a candidate to test, and the report names the test to run first
-  (`mixdyn.experiments.value_of_tests`, ADR 0031).
+- not approved unless a test the fit read stands behind the returns the plan moves money on.
+  Without one, the plan is a candidate to test, its title says so, and the report names the test
+  to run first (`mixdyn.experiments.value_of_tests`, ADR 0031).
 
 It never says the model is validated, causal or better than another tool. Whether the engine
 beats another tool is read only by the scorecard's claim on a pre-registered run (ADR 0040), never

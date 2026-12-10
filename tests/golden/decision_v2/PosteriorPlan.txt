@@ -1,0 +1,36 @@
+decisionv2
+title: a PosteriorPlan by hand
+plan: PosteriorPlan
+record: none
+currency: EUR
+periods: 4
+budget: 305.3
+cells:
+  - geo: national
+    channel: tv
+    current: 78.58
+    planned: 34.43
+  - geo: national
+    channel: search
+    current: 79.98
+    planned: 32.23
+gain:
+  against: spending nothing in the plan's periods, the history's carryover counted in neither
+  values:
+    plan: 450.6
+    current: 412.4
+interval: unfilled: the planner states no interval of its gain
+search:
+  stopped: closed
+  limit: none
+  gap: 0.00000000937
+schedule: unfilled: the plan spends one rate a period
+unidentified:
+  cells:
+    - national, search
+reliability: none
+health: unfilled: no health card was read
+reconciliation: unfilled: no contributions were reconciled
+next_test: unfilled: no set of lift tests was valued
+events: none
+compute: unfilled: no compute was recorded

@@ -1,0 +1,35 @@
+decisionv2
+title: a RobustPlan by hand
+plan: RobustPlan
+record: none
+currency: EUR
+periods: 4
+budget: 341.9
+cells:
+  - geo: national
+    channel: tv
+    current: 35.43
+    planned: 73.27
+  - geo: national
+    channel: search
+    current: 78.49
+    planned: 10.58
+gain:
+  against: the reference the plan is read against, each cell's `current`
+  values:
+    plan: 1.214
+    plan, least with each effect off by a factor up to 1.1: -0.5603
+interval: unfilled: the planner states no interval of its gain
+search:
+  stopped: cap
+  limit: max_boxes
+  gap: 0.2956
+schedule: unfilled: the plan spends one rate a period
+unidentified:
+  cells: none
+reliability: none
+health: unfilled: no health card was read
+reconciliation: unfilled: no contributions were reconciled
+next_test: unfilled: no set of lift tests was valued
+events: none
+compute: unfilled: no compute was recorded
