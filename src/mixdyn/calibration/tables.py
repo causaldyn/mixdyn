@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import numpy.typing as npt
 
+from mixdyn._whole import whole
 from mixdyn.calibration.lift import LiftEstimate
 from mixdyn.data import Cadence, Channel, Geo
 from mixdyn.data.read import _read_dates, _select
@@ -69,8 +70,8 @@ def read_lift_table(
             a channel or a geo the panel does not have; a date that is not one of the panel's;
             and what `LiftEstimate` refuses of a row, the row named.
     """
-    _whole(periods, "periods", 1)
-    _whole(cooldown, "cooldown", 0)
+    periods = _whole(periods, "periods", 1)
+    cooldown = _whole(cooldown, "cooldown", 0)
     columns = _columns(table, _LIFT, (geo, date))
     starts = _dates(panel, columns[date], date) if date in columns else None
     out: dict[str, list[LiftEstimate]] = {}
@@ -114,8 +115,8 @@ def lift_table(
             one level, that ran in more than one geo or in a share of the market, or that is placed
             in the calendar beside one that is not.
     """
-    _whole(periods, "periods", 1)
-    _whole(cooldown, "cooldown", 0)
+    periods = _whole(periods, "periods", 1)
+    cooldown = _whole(cooldown, "cooldown", 0)
     rows: dict[str, list[object]] = {name: [] for name in _LIFT}
     geos: list[object] = []
     dates: list[object] = []
@@ -255,10 +256,12 @@ def _columns(
     return columns
 
 
-def _whole(value: int, name: str, least: int) -> None:
-    if isinstance(value, bool) or not isinstance(value, int) or value < least:
+def _whole(value: int, name: str, least: int) -> int:
+    count = whole(value)
+    if count is None or count < least:
         msg = f"{name} must be a whole number of periods, at least {least}, got {value!r}"
         raise ValueError(msg)
+    return count
 
 
 def _number(value: Any, name: str, row: int) -> float:

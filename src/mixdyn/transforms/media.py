@@ -30,6 +30,8 @@ import numpy.typing as npt
 from chc import response
 from scipy import signal
 
+from mixdyn._whole import whole
+
 type _Array = npt.NDArray[np.float64]
 
 
@@ -137,9 +139,13 @@ def channel(
 ) -> response.Channel:
     """The channel `coefficient * saturate(carry_over(spend))` in `chc.response`'s terms, its kernel
     `length` periods long."""
+    count = whole(length)
+    if count is None or count < 1:
+        msg = f"length={length!r} is not a whole number of periods, at least 1"
+        raise ValueError(msg)
     match adstock:
         case Geometric(theta):
-            kernel = response.GeometricAdstock(theta, length=length, normalized=False)
+            kernel = response.GeometricAdstock(theta, length=count, normalized=False)
         case WeibullCdf(shape, scale):
-            kernel = response.WeibullAdstock(shape, scale, length=length, normalized=False)
+            kernel = response.WeibullAdstock(shape, scale, length=count, normalized=False)
     return response.Channel(kernel, response.Hill(half, hill.alpha), coefficient)

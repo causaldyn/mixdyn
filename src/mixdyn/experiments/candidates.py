@@ -151,7 +151,7 @@ class GroupNoise:
         Raises:
             ValueError: on a readout not a whole number, at least 1, and a share outside `(0, 1)`.
         """
-        _whole(readout, "readout", 1)
+        readout = _whole(readout, "readout", 1)
         if not (math.isfinite(share) and 0.0 < share < 1.0):
             msg = f"share={share!r} is not in (0, 1): a group needs the rest of the market"
             raise ValueError(msg)
@@ -186,7 +186,7 @@ class PlaceboNoise:
         if residuals.ndim != 1 or not np.isfinite(residuals).all():
             msg = f"residuals must be a one-dimensional finite series, got shape {residuals.shape}"
             raise ValueError(msg)
-        _whole(self.pre, "pre", 2)
+        object.__setattr__(self, "pre", _whole(self.pre, "pre", 2))
         residuals.setflags(write=False)
         object.__setattr__(self, "residuals", residuals)
 
@@ -201,7 +201,7 @@ class PlaceboNoise:
                 periods before it, or the test's, which nothing studentises; and windows that all
                 sum to 0.
         """
-        _whole(readout, "readout", 1)
+        readout = _whole(readout, "readout", 1)
         if not (math.isfinite(share) and 0.0 < share < 1.0):
             msg = f"share={share!r} is not in (0, 1): a group needs the rest of the market"
             raise ValueError(msg)
@@ -319,9 +319,8 @@ def designs(
     if not all(math.isfinite(m) and m >= 0.0 and m != 1.0 for m in multipliers):
         msg = f"multipliers must be finite, at or above 0 and not 1, got {list(multipliers)}"
         raise ValueError(msg)
-    for duration in durations:
-        _whole(duration, "a duration", 1)
-    _whole(cooldown, "cooldown", 0)
+    durations = [_whole(duration, "a duration", 1) for duration in durations]
+    cooldown = _whole(cooldown, "cooldown", 0)
     for share in shares:
         noise.se(1, share)
     history = panel.spend[panel.geos.index(geo)]
@@ -392,12 +391,12 @@ def seesaw(
     if not (math.isfinite(high) and high > 1.0 and math.isfinite(low) and 0.0 <= low < 1.0):
         msg = f"a seesaw needs a finite high above 1 and a low in [0, 1), got {high!r}, {low!r}"
         raise ValueError(msg)
-    _whole(block, "block", 1)
-    _whole(blocks, "blocks", 2)
+    block = _whole(block, "block", 1)
+    blocks = _whole(blocks, "blocks", 2)
     if blocks % 2:
         msg = f"blocks must be even, each high block with a low one, got {blocks}"
         raise ValueError(msg)
-    _whole(cooldown, "cooldown", 0)
+    cooldown = _whole(cooldown, "cooldown", 0)
     for share in shares:
         noise.se(1, share)
     pattern = np.tile(np.repeat([high, low], block), blocks // 2)
@@ -479,7 +478,7 @@ def _planned(market: _Array, channel: Channel, when: When, periods: int) -> tupl
                 raise ValueError(msg)
             return np.r_[market, np.full(periods, rate)], market.size
         case Within(start=start):
-            _whole(start, "start", 0)
+            start = _whole(start, "start", 0)
             if start + periods > market.size:
                 msg = (
                     f"a test of {periods} periods with its cooldown from period {start} ends past "

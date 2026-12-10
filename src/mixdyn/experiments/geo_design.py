@@ -154,8 +154,8 @@ class GeoDesign:
         if not treated or not control:
             msg = f"a design needs a treated and a control geo, got {treated} and {control}"
             raise ValueError(msg)
-        for row in treated + control:
-            _whole(row, "a geo's row", 0)
+        treated = tuple(_whole(row, "a geo's row", 0) for row in treated)
+        control = tuple(_whole(row, "a geo's row", 0) for row in control)
         if len(set(treated + control)) != len(treated) + len(control):
             msg = f"a geo is named twice in the treated {treated} and the control {control}"
             raise ValueError(msg)
@@ -237,7 +237,7 @@ def pair_geos(score: npt.ArrayLike, *, size: int = 2) -> Blocks:
     if values.ndim != 1 or not np.isfinite(values).all():
         msg = f"score must be a one-dimensional finite series, got shape {values.shape}"
         raise ValueError(msg)
-    _whole(size, "size", 2)
+    size = _whole(size, "size", 2)
     n = values.size
     if n < size:
         msg = f"{n} geos hold no block of {size}"
@@ -277,7 +277,7 @@ def assign(blocks: Blocks, seed: int, *, share: float = 0.5) -> GeoDesign:
         ValueError: on a seed not a whole number at least 0, and a share that treats none of a
             block or all of it.
     """
-    _whole(seed, "seed", 0)
+    seed = _whole(seed, "seed", 0)
     rng = np.random.default_rng(np.random.SeedSequence(seed).spawn(1)[0])
     treated: list[int] = []
     control: list[int] = []
@@ -479,10 +479,10 @@ def power(
             placebo windows of the readout with 13 periods before each.
     """
     history = _history(kpi_history, design)
-    _whole(readout, "readout", 1)
-    _whole(pre, "pre", 2)
-    _whole(reps, "reps", 1)
-    _whole(seed, "seed", 0)
+    readout = _whole(readout, "readout", 1)
+    pre = _whole(pre, "pre", 2)
+    reps = _whole(reps, "reps", 1)
+    seed = _whole(seed, "seed", 0)
     grid = _lifts(lifts)
     if not (math.isfinite(alpha) and 0.0 < alpha < 1.0):
         msg = f"alpha={alpha!r} is not in (0, 1)"
@@ -532,8 +532,8 @@ def audit_power(
             refuses.
     """
     history = _history(kpi_history, design)
-    _whole(readout, "readout", 1)
-    _whole(pre, "pre", 2)
+    readout = _whole(readout, "readout", 1)
+    pre = _whole(pre, "pre", 2)
     if pre < 3 * readout:
         msg = (
             f"a pre-period of {pre} periods is shorter than three times the test's {readout}: "
@@ -622,11 +622,11 @@ def stratified_design(
     if history.ndim != 2 or not (np.isfinite(history) & (history > 0.0)).all():
         msg = f"kpi_history must be a finite positive (geos, periods) array, got {history.shape}"
         raise ValueError(msg)
-    _whole(readout, "readout", 1)
-    _whole(pre, "pre", 3)
-    _whole(candidates, "candidates", 1)
-    _whole(size, "size", 2)
-    _whole(seed, "seed", 0)
+    readout = _whole(readout, "readout", 1)
+    pre = _whole(pre, "pre", 3)
+    candidates = _whole(candidates, "candidates", 1)
+    size = _whole(size, "size", 2)
+    seed = _whole(seed, "seed", 0)
     if pre < 3 * readout:
         msg = (
             f"a pre-period of {pre} periods is shorter than three times the test's {readout}: "

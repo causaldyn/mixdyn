@@ -26,6 +26,8 @@ import numpy as np
 import numpy.typing as npt
 from chc import response
 
+from mixdyn._whole import whole
+
 type _Array = npt.NDArray[np.float64]
 
 _TANH_HALF = 0.5493061443340549
@@ -83,7 +85,8 @@ class Transform:
         if not 0.0 < self.half_saturation < math.inf:
             half = self.half_saturation
             problems.append(f"the half-saturation point must be positive and finite, got {half!r}")
-        if isinstance(self.length, bool) or not isinstance(self.length, int) or self.length < 1:
+        length = whole(self.length)
+        if length is None or length < 1:
             problems.append(
                 f"length must be a whole number of periods, at least 1, got {self.length!r}"
             )
@@ -91,6 +94,7 @@ class Transform:
             problems.append(f"shape must be TanhShape() or HillShape(slope), got {self.shape!r}")
         if problems:
             raise ValueError("; ".join(problems))
+        object.__setattr__(self, "length", length)
 
     def kernel(self) -> response.GeometricAdstock:
         """The carryover as `chc.response` reads it.

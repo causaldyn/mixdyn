@@ -38,6 +38,7 @@ import numpy.typing as npt
 from chc import response
 from scipy import special, stats
 
+from mixdyn._whole import whole
 from mixdyn.data.panel import calendar
 from mixdyn.models.dlm import (
     DlmForecastDraws,
@@ -468,9 +469,11 @@ class DlmChoice:
             ValueError: on `draws` below 1, a choice with no transformed effect, a signed spec's
                 share above the draws its fit holds, or JAX in single precision.
         """
-        if isinstance(draws, bool) or not isinstance(draws, int) or draws < 1:
+        count = whole(draws)
+        if count is None or count < 1:
             msg = f"draws must be a positive integer, got {draws!r}"
             raise ValueError(msg)
+        draws = count
         rng = np.random.default_rng(seed)
         shares = np.full(len(self.kept), draws // len(self.kept))
         shares[rng.choice(len(self.kept), draws % len(self.kept), replace=False)] += 1
@@ -507,9 +510,11 @@ class DlmChoice:
         Raises:
             ValueError: on `draws` below 1, or what `forecast_draws` refuses.
         """
-        if isinstance(draws, bool) or not isinstance(draws, int) or draws < 1:
+        count = whole(draws)
+        if count is None or count < 1:
             msg = f"draws must be a positive integer, got {draws!r}"
             raise ValueError(msg)
+        draws = count
         # numpy pads a seed with zeros, so a trailing 1 keeps every stream apart from `readings`'
         rng = np.random.default_rng((seed, 0, 1))
         shares = np.full(len(self.kept), draws // len(self.kept))
@@ -640,9 +645,11 @@ def within(loglik: npt.ArrayLike, parameters: int, level: float) -> tuple[int, .
     Raises:
         ValueError: on a `parameters` that is not a positive integer, or a `level` outside (0, 1).
     """
-    if isinstance(parameters, bool) or not isinstance(parameters, int) or parameters < 1:
+    count = whole(parameters)
+    if count is None or count < 1:
         msg = f"parameters must be a positive integer, got {parameters!r}"
         raise ValueError(msg)
+    parameters = count
     if not 0.0 < level < 1.0:
         msg = f"level must lie in (0, 1), got {level}"
         raise ValueError(msg)

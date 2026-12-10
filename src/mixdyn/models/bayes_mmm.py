@@ -97,6 +97,7 @@ from chc import response
 from jax.scipy import stats as jstats
 from scipy import linalg
 
+from mixdyn._whole import whole
 from mixdyn.data.panel import calendar
 from mixdyn.inference import compiled
 from mixdyn.inference.diagnostics import Diagnostics, diagnose, e_bfmi
@@ -306,11 +307,15 @@ class BayesSpec:
     kernel: int | None = None
 
     def __post_init__(self) -> None:
-        if self.kernel is not None and (
-            isinstance(self.kernel, bool) or not isinstance(self.kernel, int) or self.kernel < 1
-        ):
-            msg = f"a kernel's length is a whole number of periods, at least 1, not {self.kernel!r}"
-            raise ValueError(msg)
+        if self.kernel is not None:
+            kernel = whole(self.kernel)
+            if kernel is None or kernel < 1:
+                msg = (
+                    "a kernel's length is a whole number of periods, at least 1, not "
+                    f"{self.kernel!r}"
+                )
+                raise ValueError(msg)
+            object.__setattr__(self, "kernel", kernel)
         columns = [*(m.channel for m in self.media), *(c.column for c in self.controls)]
         twice = sorted({c for c in columns if columns.count(c) > 1})
         if twice:
@@ -1342,9 +1347,11 @@ def forecast_bayes(
         msg = "the model needs JAX in double precision (JAX_ENABLE_X64=1)"
         raise ValueError(msg)
     x = _planned(fit, horizon, plan)
-    if isinstance(draws, bool) or not isinstance(draws, int) or draws < 1:
+    count = whole(draws)
+    if count is None or count < 1:
         msg = f"draws must be a positive integer, got {draws!r}"
         raise ValueError(msg)
+    draws = count
     keep = _thinned(fit.draws["roi"].shape, draws)
 
     def at(name: str) -> _Array:
@@ -1417,7 +1424,8 @@ def _planned(fit: BayesFit, horizon: int, plan: Mapping[str, npt.ArrayLike]) -> 
     Raises:
         ValueError: what `forecast_bayes` refuses of `horizon` and `plan`.
     """
-    if isinstance(horizon, bool) or not isinstance(horizon, int) or horizon < 1:
+    count = whole(horizon)
+    if count is None or count < 1:
         msg = f"horizon must be a positive integer, got {horizon!r}"
         raise ValueError(msg)
     channels = [m.channel for m in fit.spec.media]
@@ -1519,16 +1527,14 @@ def holdout_bayes(
     g = panel.geos.index(geo)
     inside = _window(panel, window)
     observed = np.flatnonzero(inside & np.isfinite(panel.kpi[g]))
-    if (
-        isinstance(periods, bool)
-        or not isinstance(periods, int)
-        or not 1 <= periods < observed.size
-    ):
+    count = whole(periods)
+    if count is None or not 1 <= count < observed.size:
         msg = (
             f"a holdout keeps 1 to {observed.size - 1} of the window's observed periods, "
             f"not {periods}"
         )
         raise ValueError(msg)
+    periods = count
     fitting, picking, noise = (
         int(child.generate_state(1)[0]) for child in np.random.SeedSequence(seed).spawn(3)
     )

@@ -151,8 +151,8 @@ class SwitchbackDesign:
         if np.isnat(dates).any() or not (np.diff(dates) > np.timedelta64(0, "D")).all():
             msg = "the test's dates must be increasing"
             raise ValueError(msg)
-        _whole(self.block, "block", 1)
-        _whole(self.washout, "washout", 0)
+        object.__setattr__(self, "block", _whole(self.block, "block", 1))
+        object.__setattr__(self, "washout", _whole(self.washout, "washout", 0))
         if self.washout >= self.block:
             msg = f"a washout of {self.washout} periods leaves nothing of a block of {self.block}"
             raise ValueError(msg)
@@ -179,7 +179,7 @@ class SwitchbackDesign:
                 f"blocks on, not the {sum(on)} on flags"
             )
             raise ValueError(msg)
-        _whole(self.seed, "seed", 0)
+        object.__setattr__(self, "seed", _whole(self.seed, "seed", 0))
         dates.setflags(write=False)
         object.__setattr__(self, "dates", dates)
         object.__setattr__(self, "on", tuple(bool(b) for b in on))
@@ -262,8 +262,8 @@ def switchback_design(
         ValueError: on what `SwitchbackDesign` refuses, and a share that turns no block on or
             every block on.
     """
-    _whole(seed, "seed", 0)
-    _whole(block, "block", 1)
+    seed = _whole(seed, "seed", 0)
+    block = _whole(block, "block", 1)
     if not (math.isfinite(share) and 0.0 < share < 1.0):
         msg = f"share={share!r} is not a share in (0, 1)"
         raise ValueError(msg)
@@ -316,7 +316,7 @@ def read_switchback(
         msg = f"bandwidth must be 'newey-west' or 'lag-0', got {bandwidth!r}"
         raise ValueError(msg)
     if burn_in is not None:
-        _whole(burn_in, "burn_in", 0)
+        burn_in = _whole(burn_in, "burn_in", 0)
         if burn_in < design.washout:
             msg = (
                 f"a burn-in of {burn_in} periods reads periods the design's washout of "
@@ -414,7 +414,7 @@ def carryover_order(
             not finite.
     """
     order = design.washout if order is None else order
-    _whole(order, "order", 0)
+    order = _whole(order, "order", 0)
     if order + 2 > design.block:
         msg = (
             f"a block of {design.block} periods holds no second epoch after an order of {order}: "

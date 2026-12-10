@@ -19,6 +19,7 @@ import numpy as np
 import numpy.typing as npt
 from chc.dlm import PosteriorDraws, backward_sample, decompose
 
+from mixdyn._whole import whole
 from mixdyn.models.dlm_lift import lifted_draws
 
 if TYPE_CHECKING:
@@ -113,11 +114,13 @@ def decompose_dlm(fit: DlmFit, *, draws: int, seed: int) -> DlmDecomposition:
     if fit.signed is not None:
         pool = fit.signed.pooled
         held = pool.states.shape[0]
-        if isinstance(draws, bool) or not isinstance(draws, int) or not 1 <= draws <= held:
+        count = whole(draws)
+        if count is None or not 1 <= count <= held:
             msg = (
                 f"draws must be an integer from 1 to the {held} the signed fit holds, got {draws!r}"
             )
             raise ValueError(msg)
+        draws = count
         pick = np.random.default_rng(seed).choice(held, draws, replace=False)
         posterior = PosteriorDraws(pool.states[pick], pool.variance[pick])
     elif fit.lifted is not None:

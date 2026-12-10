@@ -44,6 +44,7 @@ import jax.numpy as jnp
 import numpy as np
 import numpy.typing as npt
 
+from mixdyn._whole import whole
 from mixdyn.decisions._quantile import weighted_quantiles
 from mixdyn.models.bayes_mmm import LogNormal, Normal, forecast_bayes
 
@@ -157,9 +158,11 @@ def compare_scenarios(
         )
         raise ValueError(msg)
     _level(level)
-    if isinstance(horizon, bool) or not isinstance(horizon, int) or horizon < 1:
+    count = whole(horizon)
+    if count is None or count < 1:
         msg = f"horizon must be a positive integer, got {horizon!r}"
         raise ValueError(msg)
+    horizon = count
     base = scenarios[names.index(baseline)]
     controls = [c.column for c in fit.spec.controls]
     lacking = [c for c in controls if c not in base.controls]
@@ -251,9 +254,11 @@ def media_difference(
     if not jax.config.x64_enabled:
         msg = "a difference is read in double precision (JAX_ENABLE_X64=1)"
         raise ValueError(msg)
-    if isinstance(periods, bool) or not isinstance(periods, int) or periods < 1:
+    count = whole(periods)
+    if count is None or count < 1:
         msg = f"periods must be a positive integer, got {periods!r}"
         raise ValueError(msg)
+    periods = count
     draws = list(channel_draws)
     if not draws:
         msg = "a difference needs at least one draw"

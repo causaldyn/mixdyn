@@ -218,7 +218,7 @@ def read_did(
             control sum not above 0 over the periods some assignment is fitted on among it.
     """
     _level(alpha)
-    _whole(warmup, "warmup", 1)
+    warmup = _whole(warmup, "warmup", 1)
     if variance == "unit_placebo":
         return _unit_placebo("did", panel, design, pairs, seed, alpha, 2, _did_gaps)
     if variance != "placebo":
@@ -269,7 +269,7 @@ def read_tbr(
             some assignment is fitted on among it.
     """
     _level(alpha)
-    _whole(warmup, "warmup", 3)
+    warmup = _whole(warmup, "warmup", 3)
     if variance == "unit_placebo":
         return _unit_placebo("tbr", panel, design, pairs, seed, alpha, 3, _tbr_gaps)
     if variance not in ("placebo", "iid"):
@@ -324,7 +324,7 @@ def read_synthetic_control(
             all 0.
     """
     _level(alpha)
-    _whole(blank, "blank", 2)
+    blank = _whole(blank, "blank", 2)
     if len(design.control) < 3:
         msg = f"a synthetic control needs at least 3 donors, got {len(design.control)}"
         raise ValueError(msg)
@@ -524,7 +524,7 @@ def _swaps(count: int, seed: int) -> npt.NDArray[np.bool_]:
     """The assignments a randomisation reading reads, a row each, true where a pair's geos are
     swapped: every one where they are at most `_ENUMERATED`, the observed one first, and otherwise
     the observed one and `_DRAWN` drawn from `SeedSequence(seed).spawn(1)[0]`."""
-    _whole(seed, "seed", 0)
+    seed = _whole(seed, "seed", 0)
     if 2**count <= _ENUMERATED:
         return ((np.arange(2**count)[:, None] >> np.arange(count)) & 1).astype(np.bool_)
     rng = np.random.default_rng(np.random.SeedSequence(seed).spawn(1)[0])

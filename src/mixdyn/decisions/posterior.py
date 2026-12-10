@@ -97,6 +97,7 @@ from chc.allocation import (
     cvar_allocate,
 )
 
+from mixdyn._whole import whole
 from mixdyn.data import Channel, IssueCode
 from mixdyn.inference.loo import _stacking_of_two, loo, stacking
 from mixdyn.models.bayes_mmm import _TANH_HALF, TanhCurve, _thinned
@@ -224,9 +225,11 @@ class Readings:
             msg = "a slope must be NaN where the curve is a tanh and positive and finite elsewhere"
             raise ValueError(msg)
         pointwise = None if self.pointwise is None else _densities(self.pointwise, weights.size)
-        if isinstance(self.length, bool) or not isinstance(self.length, int) or self.length < 1:
+        length = whole(self.length)
+        if length is None or length < 1:
             msg = f"length={self.length!r} is not a whole number of periods, at least 1"
             raise ValueError(msg)
+        object.__setattr__(self, "length", length)
         object.__setattr__(self, "channels", channels)
         for name, value in (
             ("retention", retention),
@@ -524,8 +527,8 @@ def worths(
             named for one the readings do not have or with no finite most; a `periods` or `grid`
             not a whole number, at least 1 and 2.
     """
-    history, lower, upper = _inputs(panel, geo, readings, periods, limits)
-    _whole(grid, "grid", 2)
+    history, lower, upper, periods = _inputs(panel, geo, readings, periods, limits)
+    grid = _whole(grid, "grid", 2)
     rates = _rates(lower, upper, grid)
     table = np.empty((readings.fit.size, len(readings.channels), grid))
     for draws in _fits(readings):
@@ -564,8 +567,8 @@ def plan_posterior(
             periods; a goal whose value is not finite; a return on spend no budget within the
             ranges reaches; and a geo with no observed period among the panel's last `periods`.
     """
-    history, lower, upper = _inputs(panel, geo, readings, periods, limits)
-    _whole(grid, "grid", 2)
+    history, lower, upper, periods = _inputs(panel, geo, readings, periods, limits)
+    grid = _whole(grid, "grid", 2)
     match budget:
         case MarginalReturnTarget(per_unit=per_unit) | ReturnOnSpendTarget(per_unit=per_unit):
             per_unit = float(per_unit)
@@ -650,7 +653,7 @@ def plan_cvar(
             cannot spend over the periods, and a reference of the wrong shape, outside the ranges
             or not spending the budget.
     """
-    history, lower, upper = _inputs(panel, geo, readings, periods, limits)
+    history, lower, upper, periods = _inputs(panel, geo, readings, periods, limits)
     channels = range(len(readings.channels))
     reference = np.array(against, dtype=np.float64)
     allocation = cvar_allocate(
@@ -701,7 +704,7 @@ def plan_breakdown(
             observed period among the panel's last `periods` where `against` is not given.
     """
     history = _history(panel, geo, readings)
-    _whole(periods, "periods", 1)
+    periods = _whole(periods, "periods", 1)
     plan = _spends(spend, "spend", len(readings.channels))
     reference = (
         _current(panel, geo, readings.channels, periods)
@@ -759,8 +762,8 @@ def plan_robust(
         ValueError: on what `plan_posterior` refuses; a `scale` not finite and at least 1; and
             reference spends not one a channel, finite and at or above 0.
     """
-    history, lower, upper = _inputs(panel, geo, readings, periods, limits)
-    _whole(grid, "grid", 2)
+    history, lower, upper, periods = _inputs(panel, geo, readings, periods, limits)
+    grid = _whole(grid, "grid", 2)
     budget = _spendable(budget, periods, lower, upper)
     scale = float(scale)
     if not (math.isfinite(scale) and scale >= 1.0):
@@ -884,8 +887,9 @@ def _inputs(
     readings: Readings,
     periods: int,
     limits: Mapping[Channel, Range],
-) -> tuple[_Array, _Array, _Array]:
-    """The geo's spend on the readings' channels, `(periods, channels)`, and their ranges' ends."""
+) -> tuple[_Array, _Array, _Array, int]:
+    """The geo's spend on the readings' channels, `(periods, channels)`, their ranges' ends, and
+    `periods` read as a whole number."""
     history = _history(panel, geo, readings)
     missing = [c for c in readings.channels if c not in limits]
     extra = [c for c in limits if c not in readings.channels]
@@ -896,10 +900,10 @@ def _inputs(
             f"channel {extra}, no finite most {open_ended}"
         )
         raise ValueError(msg)
-    _whole(periods, "periods", 1)
+    periods = _whole(periods, "periods", 1)
     lower = np.array([limits[c].least for c in readings.channels])
     upper = np.array([limits[c].most for c in readings.channels])
-    return history, lower, upper
+    return history, lower, upper, periods
 
 
 def _history(panel: MediaPanel, geo: Geo, readings: Readings) -> _Array:
@@ -928,16 +932,18 @@ def _spendable(budget: float, periods: int, lower: _Array, upper: _Array) -> flo
     return budget
 
 
-def _whole(value: int, name: str, least: int) -> None:
-    if isinstance(value, bool) or not isinstance(value, int) or value < least:
+def _whole(value: int, name: str, least: int) -> int:
+    count = whole(value)
+    if count is None or count < least:
         msg = f"{name} must be a whole number, at least {least}, got {value!r}"
         raise ValueError(msg)
+    return count
 
 
 def _alike(readings: Readings, draws: int) -> npt.NDArray[np.intp]:
     """`draws` of the readings' draws that weigh alike: each fit's share of them its weight's, by
     largest remainders, an earlier fit first on a tie, evenly spaced over its own draws in order."""
-    _whole(draws, "draws", 1)
+    draws = _whole(draws, "draws", 1)
     quota = readings.stacking * draws
     counts = np.floor(quota).astype(np.intp)
     counts[np.argsort(counts - quota, kind="stable")[: draws - int(counts.sum())]] += 1
