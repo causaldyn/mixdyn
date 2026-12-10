@@ -202,7 +202,16 @@ def extract(stage: Path, run: str) -> dict[str, Any]:
 def dumps(record: dict[str, Any]) -> str:
     """`record` as JSON, indented, with each world's row on one line."""
     text = json.dumps(record, indent=1, ensure_ascii=False, allow_nan=False)
-    return re.sub(r"\[\n\s+([^\[\]{}\n]+(?:,\n\s+[^\[\]{}\n]+)*)\n\s+\]", _line, text) + "\n"
+    # an item starts past the indent, so each space is the indent's or the item's, never either:
+    # CodeQL's py/redos found the backtracking the other form allowed
+    return (
+        re.sub(
+            r"\[\n\s+([^\[\]{}\s][^\[\]{}\n]*(?:,\n\s+[^\[\]{}\s][^\[\]{}\n]*)*)\n\s+\]",
+            _line,
+            text,
+        )
+        + "\n"
+    )
 
 
 def _line(m: re.Match[str]) -> str:
