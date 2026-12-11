@@ -75,6 +75,15 @@ changes a public name.
 
 ### Fixed
 
+- **`plan_flighting` plans a posterior draw whose search channel decays fast, and the floor is
+  causal-hybrid-control 1.7.1.** On the lowest-resolution CI leg (jax 0.4.31), draw 3 of a test
+  posterior had a Hill of slope 0.49 and retention 0.008. chc's schedule planner read that curve's
+  curvature in the kernel's tail, at spend down to `1e-213`, where it passes a double, and its
+  Newton polish raised `LinAlgError`. Every chc release before 1.7.1 raises on that channel,
+  with the newest jax too; the newest lock's posterior draws another one. chc 1.7.1 reads a
+  power below 0 no nearer zero than where it reaches `eps * max`. Its schedule curvature agrees
+  with a 60-digit Maxima sum within 6.2e-16. The floor in `pyproject.toml` moves from 1.2.0 to
+  1.7.1, and the lock takes 1.7.1.
 - **A count given as a NumPy integer reads as the `int` it holds.** Every public function,
   method and class that takes a whole number, a count, a length, a period, an index or a seed,
   refused `np.int64(13)` where it took `13`: 25 checks read `isinstance(x, int)`, three of them
