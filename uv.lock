@@ -6,10 +6,10 @@ resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'emscripten'",
     "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'win32'",
-    "python_full_version < '3.13' and sys_platform == 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
-    "python_full_version < '3.13' and sys_platform == 'emscripten'",
     "python_full_version == '3.13.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'emscripten'",
     "python_full_version < '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 
@@ -47,7 +47,7 @@ wheels = [
 
 [[package]]
 name = "causal-hybrid-control"
-version = "1.6.0"
+version = "1.7.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "diffrax" },
@@ -57,9 +57,9 @@ dependencies = [
     { name = "optax" },
     { name = "scipy" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/8f/77/394587b544e27602729bbd7f4e39fbea143ac30f20e26a4d133e1ec4580c/causal_hybrid_control-1.6.0.tar.gz", hash = "sha256:b8ebf91e2f466874f46bb7848dbe56e1e09c0556a502c53e94bbc6f9074294fd", size = 5374938, upload-time = "2026-11-26T10:18:03.247Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/03/3c/f3f2cc5f5c4b0fadbe748153f172a91266b976777c817e6f6a6d0caa2e0b/causal_hybrid_control-1.7.1.tar.gz", hash = "sha256:7f7e0bfaac237adc4a39a02a90a4959838a89866a0dd77ec9d1c9f95929ad1fa", size = 5407621, upload-time = "2026-12-11T22:13:02.425Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/1a/7c/1f73ec87ce9ebee58ab27b09d1d376d9447918bbe7312e0143850d1e2ca3/causal_hybrid_control-1.6.0-py3-none-any.whl", hash = "sha256:a448292d381916bea7bd185b717422f1d3ec4af44a234adf0697379d5a517b59", size = 1107874, upload-time = "2026-11-26T10:18:01.639Z" },
+    { url = "https://files.pythonhosted.org/packages/37/06/b355436716bcdae6e6a221f626238e95679100542333eef49b0514b3a7ca/causal_hybrid_control-1.7.1-py3-none-any.whl", hash = "sha256:343cd1be6a90c6b362f6672a62563491f085bde6d7b52358cb01fc06d0f7524d", size = 1109041, upload-time = "2026-12-11T22:13:00.821Z" },
 ]
 
 [[package]]
@@ -620,7 +620,7 @@ docs = [
 
 [package.metadata]
 requires-dist = [
-    { name = "causal-hybrid-control", specifier = ">=1.2.0" },
+    { name = "causal-hybrid-control", specifier = ">=1.7.1" },
     { name = "jax", specifier = ">=0.4.31" },
     { name = "numpy", specifier = ">=2.3" },
     { name = "scipy", specifier = ">=1.16" },
