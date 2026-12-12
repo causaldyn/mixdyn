@@ -185,7 +185,7 @@ def plan_table(
         lower = np.zeros(len(readings.channels))
         upper = np.max(np.vstack([history, reading.spend, reading.against]), axis=0)
     else:
-        history, lower, upper = _inputs(panel, geo, readings, periods, limits)
+        history, lower, upper, periods = _inputs(panel, geo, readings, periods, limits)
     breakeven = 1.0 if margin is None else 1.0 / margin
     weights = readings.weights
     shares = ((1.0 - level) / 2.0, (1.0 + level) / 2.0)

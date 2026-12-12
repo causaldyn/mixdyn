@@ -33,6 +33,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import numpy.typing as npt
 
+from mixdyn._whole import whole
 from mixdyn.calibration import anchors
 from mixdyn.data import Cadence
 from mixdyn.decisions.geo_plan import plan_mixture
@@ -147,7 +148,7 @@ class PooledGeoPlan:
 @dataclass(frozen=True, slots=True)
 class _National:
     """What a margin rule reads of a panel of one geo: the sales, the spend `(weeks, channels)`,
-    the controls it reads or None, the status quo, and the box."""
+    the controls it reads or None, the status quo, the box, and the weeks planned."""
 
     sales: _Array
     spend: _Array
@@ -156,6 +157,7 @@ class _National:
     status_quo: _Array
     lower: _Array
     upper: _Array
+    periods: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -210,6 +212,7 @@ def plan_margins(
         MemoryError: as `fit_margins` raises.
     """
     data = _national(panel, limits, periods)
+    periods = data.periods
     weekly = _weekly(budget, periods, data.status_quo)
     quo = data.status_quo
     curved = fit_curved_margins(
@@ -296,6 +299,7 @@ def plan_anchored_margins(
             the planners raise.
     """
     data = _national(panel, limits, periods)
+    periods = data.periods
     if spend_floor is not None and not 0.0 < spend_floor <= 1.0:
         msg = f"a spend floor is a share in (0, 1] of the least weekly spend, not {spend_floor}"
         raise ValueError(msg)
@@ -414,7 +418,7 @@ def plan_pooled_geos(
     if panel.cadence is not Cadence.WEEK:
         msg = f"the rule reads a weekly history, not one of cadence {panel.cadence.value}"
         raise ValueError(msg)
-    _whole(periods)
+    periods = _whole(periods)
     if limits.geos or limits.channels:
         msg = "the rule plans each cell within its own range; it reads no geo's or channel's total"
         raise ValueError(msg)
@@ -478,7 +482,7 @@ def _national(panel: MediaPanel, limits: Mapping[Channel, Range], periods: int) 
             f" {list(panel.events)}"
         )
         raise ValueError(msg)
-    _whole(periods)
+    periods = _whole(periods)
     missing = [c for c in panel.channels if c not in limits]
     extra = [c for c in limits if c not in panel.channels]
     if missing or extra:
@@ -504,6 +508,7 @@ def _national(panel: MediaPanel, limits: Mapping[Channel, Range], periods: int) 
         status_quo=spend[-STATUS_QUO_WEEKS:].mean(axis=0),
         lower=lower,
         upper=upper,
+        periods=periods,
     )
 
 
@@ -611,7 +616,9 @@ def _finite(budget: float) -> float:
     return value
 
 
-def _whole(periods: int) -> None:
-    if isinstance(periods, bool) or not isinstance(periods, int) or periods < 1:
+def _whole(periods: int) -> int:
+    count = whole(periods)
+    if count is None or count < 1:
         msg = f"periods must be a whole number of weeks, at least 1, got {periods!r}"
         raise ValueError(msg)
+    return count

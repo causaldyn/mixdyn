@@ -11,7 +11,7 @@ import functools
 import numpy as np
 import pytest
 
-from mixdyn import NATIONAL
+from mixdyn import NATIONAL, Cadence, Channel, MediaPanel, Revenue
 from mixdyn.models import (
     DlmDecomposition,
     DlmFit,
@@ -106,3 +106,58 @@ def test_a_window_outside_the_fit_is_refused_with_its_span() -> None:
     whole = decomposition()
     with pytest.raises(ValueError, match="no period of the fit lies from 2030-01-01"):
         whole.window(np.datetime64("2030-01-01"), np.datetime64("2030-12-31"))
+
+
+WEEKS, NOISE = 156, 0.09
+NEAR_CONSTANT = DlmSpec((Effect("price", 0.9),), trend=Trend(1, 0.95))
+
+
+def beside_a_level(seed: int) -> tuple[MediaPanel, np.ndarray]:
+    """156 weeks of `y = l + 0.5 x + N(0, 0.09)`, `l` a level that walks from 2 and `x` a price
+    held at 3 but for noise of 0.001, and the KPI's mean path `l + 0.5 x`; chc's DLM-1 world."""
+    rng = np.random.default_rng(seed)
+    level = 2.0 + np.cumsum(0.02 * rng.standard_normal(WEEKS))
+    price = 3.0 + 1e-3 * rng.standard_normal(WEEKS)
+    mean = level + 0.5 * price
+    panel = MediaPanel(
+        dates=np.datetime64("2024-01-01") + np.timedelta64(7, "D") * np.arange(WEEKS),
+        cadence=Cadence.WEEK,
+        geos=(NATIONAL,),
+        channels=(Channel("tv"),),
+        controls=("price",),
+        kpi=(mean + np.sqrt(NOISE) * rng.standard_normal(WEEKS))[None],
+        kpi_unit=Revenue(),
+        spend=np.zeros((1, WEEKS, 1)),
+        currency="EUR",
+        control_values=price[None, :, None],
+        filled=np.zeros((1, WEEKS), dtype=bool),
+    )
+    return panel, mean
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "DLM-1: DlmSpec's default form is chc's 'additive', component discounting, under which a "
+        "level and a near-constant regressor seen only through their sum wind up; chc's default "
+        "moved to 'directional' for it (chc ADR 0121), mixdyn's did not. The fix moves a public "
+        "default and widens DlmSpec.form's Literal, which ADR 0103 allows only in a minor and a "
+        "major release."
+    ),
+)
+def test_a_level_beside_a_near_constant_regressor_decomposes_to_a_total_that_covers() -> None:
+    """DLM-1. Only the level's and the price's sum is seen, so the split between them is wide, but
+    their total is the KPI's mean path, and its 90 % interval covers it in about 90 % of the
+    weeks after the first year, the variance read near its truth. Under component discounting
+    the fit reads the variance at 0.04 of its truth and the total covers 0.26 of the weeks; under
+    the directional form, 0.96 and 0.93 (20 worlds, 400 draws each)."""
+    read, covered = [], []
+    for seed in range(8):
+        panel, mean = beside_a_level(seed)
+        fitted = fit_dlm(panel, NATIONAL, NEAR_CONSTANT)
+        total = decompose_dlm(fitted, draws=400, seed=seed).draws.total()
+        low, high = np.quantile(total[:, 52:], [0.05, 0.95], axis=0)
+        covered.append(float(np.mean((low <= mean[52:]) & (mean[52:] <= high))))
+        read.append(float(fitted.filtered.scale[-1]) / NOISE)
+    assert 0.5 < float(np.median(read)) < 2.0
+    assert float(np.mean(covered)) > 0.8

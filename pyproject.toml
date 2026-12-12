@@ -22,7 +22,7 @@ classifiers = [
 # Runtime packages are limited to the allow-list in allowed-runtime-packages.txt, which CI enforces
 # against uv.lock (ADR 0001).
 dependencies = [
-    "causal-hybrid-control>=1.2.0",
+    "causal-hybrid-control>=1.7.1",
     "jax>=0.4.31",
     "numpy>=2.3",
     "scipy>=1.16",

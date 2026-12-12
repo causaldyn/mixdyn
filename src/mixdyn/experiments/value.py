@@ -191,7 +191,7 @@ class Refit:
     then: Reweight | Gaussian = _REWEIGHT
 
     def __post_init__(self) -> None:
-        _whole(self.draws, "Refit.draws", 2)
+        object.__setattr__(self, "draws", _whole(self.draws, "Refit.draws", 2))
 
 
 type Update = Reweight | Gaussian | Refit
@@ -416,7 +416,7 @@ def choose_tests(
     if not (math.isfinite(test_budget) and test_budget >= 0.0):
         msg = f"test_budget={test_budget!r} is not finite and at least 0"
         raise ValueError(msg)
-    _whole(exhaustive, "exhaustive", 0)
+    exhaustive = _whole(exhaustive, "exhaustive", 0)
     context = _context(
         panel,
         geo,
@@ -701,8 +701,8 @@ def _context(
     if not candidates:
         msg = f"{caller} needs candidates"
         raise ValueError(msg)
-    _whole(draws, "draws", 4)
-    _whole(seed, "seed", 0)
+    draws = _whole(draws, "draws", 4)
+    seed = _whole(seed, "seed", 0)
     if not (math.isfinite(level) and 0.0 < level < 1.0):
         msg = f"level={level!r} is not in (0, 1)"
         raise ValueError(msg)
@@ -719,8 +719,8 @@ def _context(
             f"draws of two chains or more: fits {single} have one"
         )
         raise ValueError(msg)
-    history, lower, upper = _inputs(panel, geo, readings, periods, limits)
-    _whole(grid, "grid", 2)
+    history, lower, upper, periods = _inputs(panel, geo, readings, periods, limits)
+    grid = _whole(grid, "grid", 2)
     budget = _spendable(budget, periods, lower, upper)
     lifts = tuple(predicted_lift(readings, c) for c in candidates)
     table = worths(panel, geo, readings, periods, limits, grid=grid)

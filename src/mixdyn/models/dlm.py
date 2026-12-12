@@ -58,6 +58,7 @@ from chc.dlm import (
 )
 from scipy import stats
 
+from mixdyn._whole import whole
 from mixdyn.data.panel import calendar
 from mixdyn.models.dlm_lift import Lifted, lift_reading, lifted, signed_sample
 from mixdyn.transforms.saturation import Transform
@@ -261,9 +262,11 @@ class DlmFit:
                 other than the last with a signed effect or tests, or JAX in single precision.
         """
         periods = self.dates.size
-        if isinstance(at, bool) or not isinstance(at, int) or not -periods <= at < periods:
+        period = whole(at)
+        if period is None or not -periods <= period < periods:
             msg = f"at must be a period of the fit's {periods}, from {-periods} to {periods - 1}"
             raise ValueError(msg)
+        at = period
         media = _media(self.spec)
         last = at % periods == periods - 1
         if self.signed is not None and last:
@@ -436,8 +439,9 @@ def fit_dlm(
     """Filter and smooth one geo of `panel` through the model `spec` describes.
 
     `prior` is on the state in the order of `spec.blocks()`; by default it is `vague_prior`'s.
-    With a signed effect, four chains of `draws` each, after as many of warm-up, are drawn from
-    the posterior truncated to the signs from `seed`; `draws` and `seed` are not read otherwise.
+    With a signed effect, four chains of `draws` each, at least 4, after as many of warm-up, are
+    drawn from the posterior truncated to the signs from `seed`; `draws` and `seed` are not read
+    otherwise.
 
     `estimates`, each channel's lift tests, each placed by its readout's `end`, condition the
     posterior on their lifts as `mixdyn.models.dlm_lift` reads them; with a signed effect a test
@@ -449,8 +453,8 @@ def fit_dlm(
 
     Raises:
         ValueError: on what `mixdyn.models.dlm_lift.lift_reading` and `lifted` refuse of the
-            estimates, a test of a channel not held to its sign in a signed fit, and a lever in a
-            model without a trend.
+            estimates, a test of a channel not held to its sign in a signed fit, a lever in a
+            model without a trend, and with a signed effect `draws` below 4.
     """
     y, x = _series(panel, geo, spec)
     baselines = _baselines(panel, spec)
@@ -628,9 +632,11 @@ def forecast_draws(
             whose variance moves over the horizon where a draw holds the last period's; or what
             `forecast_dlm` refuses of `horizon` and `plan`.
     """
-    if isinstance(draws, bool) or not isinstance(draws, int) or draws < 1:
+    count = whole(draws)
+    if count is None or count < 1:
         msg = f"draws must be a positive integer, got {draws!r}"
         raise ValueError(msg)
+    draws = count
     _drawable(fit)
     x = _planned(fit, horizon, plan)
     _, kpi, held, tried = _carried(fit, x, draws, np.random.default_rng(seed))
@@ -671,7 +677,8 @@ def _planned(fit: DlmFit, horizon: int, plan: Mapping[str, npt.ArrayLike]) -> _A
     Raises:
         ValueError: what `forecast_dlm` refuses of `horizon` and `plan`.
     """
-    if isinstance(horizon, bool) or not isinstance(horizon, int) or horizon < 1:
+    count = whole(horizon)
+    if count is None or count < 1:
         msg = f"horizon must be a positive integer, got {horizon!r}"
         raise ValueError(msg)
     columns = [e.column for e in fit.spec.effects]
